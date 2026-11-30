@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JI-SAFETY — USACE EM 385-1-1 AHA Builder &amp; Safety Command (LRP)</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --card: #18181b;
+    --card-2: #1f2025;
+    --border: rgba(255,255,255,0.10);
+    --border-hi: rgba(255,255,255,0.22);
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --dim: #71717a;
+    --blue: #3b82f6;
+    --blue-soft: rgba(59,130,246,0.16);
+    --blue-border: rgba(59,130,246,0.42);
+    --indigo-soft: rgba(99,102,241,0.16);
+    --indigo-border: rgba(129,140,248,0.42);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245,158,11,0.16);
+    --amber-border: rgba(245,158,11,0.42);
+    --emerald: #34d399;
+    --emerald-soft: rgba(16,185,129,0.15);
+    --emerald-border: rgba(52,211,153,0.38);
+    --red: #f87171;
+    --red-soft: rgba(239,68,68,0.16);
+    --red-border: rgba(248,113,113,0.45);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top center, #111827 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0d0e12; }
+  ::-webkit-scrollbar-thumb { background: #2e313a; border-radius: 999px; }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 14px 18px 48px; }
+
+  /* Command Pulse Strip */
+  .pulse-strip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px; border-radius: 12px;
+    background: rgba(9,9,11,0.88); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; margin-bottom: 14px;
+  }
+  .pulse-items { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .pulse-btn {
+    background: none; border: none; color: #d4d4d8; font-family: inherit; font-size: inherit;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 0;
+  }
+  .pulse-btn:hover { color: #fff; }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+  .pulse-dot.alert { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+
+  /* Hero */
+  .hero {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 16px 20px; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(24,24,27,0.95) 0%, rgba(17,24,39,0.92) 100%);
+    border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.35); margin-bottom: 14px;
+  }
+  .hero-brand { display: flex; align-items: center; gap: 12px; }
+  .logo-box {
+    width: 42px; height: 42px; border-radius: 11px;
+    background: var(--emerald-soft); border: 1px solid var(--emerald-border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 800; font-size: 13px; color: #6ee7b7;
+  }
+  .hero h1 { margin: 0; font-family: var(--mono); font-size: 1.25rem; font-weight: 800; letter-spacing: 0.04em; color: #fff; }
+  .hero p { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Buttons */
+  .btn {
+    appearance: none; border: 1px solid var(--border-hi); border-radius: 10px;
+    padding: 8px 13px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em;
+    background: var(--card-2); color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--blue-border); color: #fff; background: #272932; }
+  .btn-blue { background: var(--blue-soft); border-color: var(--blue-border); color: #93c5fd; }
+  .btn-amber { background: var(--amber-soft); border-color: var(--amber-border); color: #fcd34d; }
+  .btn-emerald { background: var(--emerald-soft); border-color: var(--emerald-border); color: #6ee7b7; }
+  .btn-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+  .btn-sm { padding: 6px 10px; font-size: 0.74rem; }
+
+  /* Nav Bar */
+  .nav-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px; border-radius: 16px; background: rgba(24,24,27,0.82); border: 1px solid var(--border); margin-bottom: 14px;
+  }
+  .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 14px; border-radius: 11px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-family: var(--mono); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.06); color: #e4e4e7; }
+  .nav-btn.active[data-view="aha"] { background: var(--emerald-soft); color: #6ee7b7; border-color: var(--emerald-border); }
+  .nav-btn.active[data-view="command"] { background: var(--blue-soft); color: #93c5fd; border-color: var(--blue-border); }
+  .nav-btn.active[data-view="loto"] { background: var(--amber-soft); color: #fcd34d; border-color: var(--amber-border); }
+  .nav-btn.active[data-view="nearmiss"] { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+  .nav-btn.active[data-view="guide"] { background: var(--indigo-soft); color: #c7d2fe; border-color: var(--indigo-border); }
+  .nav-pill { font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: 800; background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+  .nav-pill.ok { background: rgba(255,255,255,0.09); color: #d4d4d8; border-color: transparent; }
+
+  /* Collapsible Page Guide */
+  details.page-guide {
+    background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.28);
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.84rem; color: #d4d4d8;
+  }
+  details.page-guide summary {
+    cursor: pointer; font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
+    color: #93c5fd; text-transform: uppercase; letter-spacing: 0.04em; list-style: none;
+    display: flex; justify-content: space-between;
+  }
+  details.page-guide summary::-webkit-details-marker { display: none; }
+  details.page-guide[open] summary { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(59,130,246,0.22); }
+  details.page-guide ul { margin: 4px 0 0; padding-left: 18px; }
+  details.page-guide li { margin-bottom: 4px; }
+
+  /* 3-Step Scope Bar */
+  .scope-bar {
+    background: rgba(24,24,27,0.9); border: 1px solid var(--border); border-radius: 14px;
+    padding: 11px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .scope-lbl { font-family: var(--mono); font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--dim); min-width: 110px; }
+  .scope-pill {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 11px; border-radius: 8px; font-family: var(--mono); font-size: 11px; font-weight: 700; cursor: pointer; text-transform: uppercase;
+  }
+  .scope-pill.active { background: var(--blue-soft); border-color: var(--blue-border); color: #93c5fd; }
+  .scope-pill.active-lock { background: var(--emerald-soft); border-color: var(--emerald-border); color: #6ee7b7; }
+  .scope-pill.active-flood { background: var(--indigo-soft); border-color: var(--indigo-border); color: #c7d2fe; }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .card h2 { margin: 0; font-family: var(--mono); font-size: 0.96rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #fff; }
+  .muted { color: var(--muted); font-size: 0.84rem; margin: 3px 0 0; }
+
+  /* Form Elements */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  label.fld { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; }
+  select, input[type="text"], input[type="date"], textarea {
+    width: 100%; background: #111216; color: #f4f4f5; border: 1px solid var(--border-hi);
+    border-radius: 9px; padding: 8px 11px; font-size: 0.88rem; font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--emerald); }
+
+  /* Hazard Toggle Chips */
+  .hazard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 9px; margin-top: 10px; }
+  .haz-toggle {
+    display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 10px;
+    background: var(--card-2); border: 1px solid var(--border); cursor: pointer; transition: all 0.15s ease;
+  }
+  .haz-toggle.on { background: var(--emerald-soft); border-color: var(--emerald-border); }
+  .haz-toggle input { margin-top: 3px; width: 16px; height: 16px; cursor: pointer; }
+  .haz-toggle strong { display: block; font-size: 0.85rem; color: #fff; }
+  .haz-toggle span { font-size: 0.76rem; color: var(--muted); }
+
+  /* RAC Badge */
+  .rac-pill {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 30px;
+    padding: 3px 9px; border-radius: 7px; font-family: var(--mono); font-weight: 800; font-size: 12px;
+  }
+  .rac-L { background: var(--emerald-soft); color: #6ee7b7; border: 1px solid var(--emerald-border); }
+  .rac-M { background: var(--amber-soft); color: #fcd34d; border: 1px solid var(--amber-border); }
+  .rac-H { background: var(--red-soft); color: #fca5a5; border: 1px solid var(--red-border); }
+  .rac-E { background: #dc2626; color: #fff; border: 1px solid #f87171; }
+
+  /* Live Preview of ENG 6206 inside Dark UI */
+  .aha-preview-box {
+    background: #ffffff; color: #111827; border-radius: 12px; padding: 18px 20px;
+    max-height: 520px; overflow-y: auto; border: 2px solid var(--border-hi); font-size: 0.84rem;
+  }
+  .aha-preview-box table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.8rem; }
+  .aha-preview-box th { background: #1e293b; color: #fff; text-align: left; padding: 6px 8px; border: 1px solid #94a3b8; }
+  .aha-preview-box td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; color: #111827; }
+
+  /* KPIs & Tables */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; position: relative; overflow: hidden; }
+  .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--blue); }
+  .kpi.red::before { background: #ef4444; } .kpi.amber::before { background: var(--amber); } .kpi.emerald::before { background: var(--emerald); }
+  .kpi-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  .kpi-val { font-family: var(--mono); font-size: 1.75rem; font-weight: 800; margin: 3px 0; }
+  .kpi.red .kpi-val { color: var(--red); } .kpi.amber .kpi-val { color: #fcd34d; } .kpi.emerald .kpi-val { color: var(--emerald); }
+  .kpi-sub { font-size: 0.78rem; color: var(--dim); }
+
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; max-height: 360px; }
+  table.dark { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  table.dark th { position: sticky; top: 0; background: #101116; color: #a1a1aa; font-family: var(--mono); font-size: 11px; text-transform: uppercase; text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); }
+  table.dark td { padding: 8px 11px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #e4e4e7; }
+
+  .pill { font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; }
+  .pill-red { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+  .pill-amber { background: var(--amber-soft); color: #fcd34d; border: 1px solid var(--amber-border); }
+  .pill-green { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+  .pill-blue { background: var(--blue-soft); color: #93c5fd; border: 1px solid var(--blue-border); }
+
+  .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 11px; }
+  .site-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 11px; padding: 13px; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: #18181b; color: #6ee7b7;
+    border: 1px solid var(--emerald-border); padding: 10px 16px; border-radius: 10px;
+    font-family: var(--mono); font-size: 0.8rem; font-weight: 700; display: none; z-index: 60;
+  }
+  .toast.show { display: block; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- COMMAND PULSE STRIP -->
+  <div class="pulse-strip">
+    <div class="pulse-items">
+      <button class="pulse-btn" data-jump="aha"><span class="pulse-dot" id="pulseDot"></span><span>ENG 6206 AHA: <strong style="color:#6ee7b7;">READY</strong></span></button>
+      <button class="pulse-btn" data-jump="loto"><span>ACTIVE LOTO: <strong id="pLoto" style="color:#fcd34d;">0</strong></span></button>
+      <button class="pulse-btn" data-jump="loto"><span>EXPIRED CERTS: <strong id="pExpired" style="color:#f87171;">0</strong></span></button>
+      <button class="pulse-btn" data-jump="nearmiss"><span>NEAR-MISSES: <strong id="pNearMiss" style="color:#93c5fd;">0</strong></span></button>
+    </div>
+    <span style="color:#a1a1aa;">EM 385-1-1 (2024) &bull; ENG FORM 6206 &bull; 100% OFFLINE</span>
+  </div>
+
+  <!-- HERO HEADER -->
+  <header class="hero">
+    <div class="hero-brand">
+      <div class="logo-box">JI-S</div>
+      <div>
+        <h1>JI-SAFETY &mdash; EM 385-1-1 AHA &amp; SAFETY COMMAND</h1>
+        <p>Pittsburgh District (LRP) &bull; 60-Sec ENG Form 6206 Auto-Builder, LOTO Handoff, Cert Radar &amp; Near-Miss Log</p>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-emerald" id="btnTopPrintAha">&#128424;&#65039; Print / Save AHA PDF</button>
+      <button class="btn btn-blue" id="btnTopWordAha">&#128196; Download AHA Word (.doc)</button>
+    </div>
+  </header>
+
+  <!-- TOP NAVIGATION -->
+  <nav class="nav-bar" role="tablist">
+    <div class="nav-tabs">
+      <button class="nav-btn active" data-view="aha"><span>&#128203; 60-Sec AHA Builder (ENG 6206)</span></button>
+      <button class="nav-btn" data-view="command"><span>&#11088; Safety Command</span><span class="nav-pill" id="badgeCmd">0</span></button>
+      <button class="nav-btn" data-view="loto"><span>&#128274; LOTO &amp; Training Radar</span><span class="nav-pill" id="badgeLoto">0</span></button>
+      <button class="nav-btn" data-view="nearmiss"><span>&#9888;&#65039; Near-Miss Log</span><span class="nav-pill ok" id="badgeNm">0</span></button>
+      <button class="nav-btn" data-view="guide"><span>&#10067; Guide &amp; Help</span></button>
+    </div>
+    <span style="font-family:var(--mono); font-size:10.5px; color:#71717a; padding-right:8px;">ZERO-ATO &bull; TEAMS / EDGE</span>
+  </nav>
+
+  <!-- 3-STEP CASCADING LRP FACILITY SCOPE BAR -->
+  <section class="scope-bar">
+    <div class="scope-row">
+      <span class="scope-lbl">1. Asset Overview</span>
+      <button class="scope-pill active" data-scope-kind="ALL">All Assets (38)</button>
+      <button class="scope-pill" data-scope-kind="LOCK">Locks &amp; Dams (22)</button>
+      <button class="scope-pill" data-scope-kind="FLOOD">Flood Control (16)</button>
+      <span style="margin-left:auto; font-family:var(--mono); font-size:11px; color:#7dd3fc;" id="scopeActiveText">Viewing: All 38 LRP Assets</span>
+    </div>
+    <div class="scope-row">
+      <span class="scope-lbl">2. River / Basin</span>
+      <div id="scopeBasinBar" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+    </div>
+    <div class="scope-row">
+      <span class="scope-lbl">3. Facility</span>
+      <select id="scopeFacilitySelect" style="max-width:420px;"></select>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 1: 60-SEC ENG FORM 6206 AHA BUILDER
+       ========================================================= -->
+  <section id="view-aha" class="view-panel active">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: 60-Second ENG Form 6206 AHA Auto-Builder</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>What this does:</strong> Auto-populates all 8 pages of your official <strong>ENG FORM 6206 (AUG 2023)</strong> Activity Hazard Analysis — including the RAC Matrix, General Hazards, LOTO (ENG Form 1927), EM 385-1-1 controls, Equipment/Training/Inspection table, ANSI PPE standards, Approval Authority block, and Employee Sign-Off Sheet.</li>
+        <li><strong>How to use it:</strong> Pick your Facility (above), pick a Job Template, toggle the Hazard Points that apply, review the live preview below, and click <strong>Print / Save Official PDF</strong> or <strong>Download Word (.doc)</strong>.</li>
+      </ul>
+    </details>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Step 1 &mdash; Activity Details &amp; Job Template</h2>
+          <p class="muted">Pick a ready-made Lock &amp; Dam / Flood-Control task template to auto-map hazards, controls, and ANSI PPE.</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-family:var(--mono); font-size:11px; color:var(--muted);">OVERALL RAC:</span>
+          <span id="overallRacPill" class="rac-pill rac-L">L</span>
+          <span id="approvalAuthText" style="font-family:var(--mono); font-size:11px; color:#6ee7b7;">Approval: Supervisor / Lockmaster</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label class="fld">Job Template (Auto-Populates Hazards)</label>
+          <select id="ahaTemplate">
+            <option value="MOTOR_MAINT">Motor or Equipment Maintenance (LRP Standard)</option>
+            <option value="MITER_HYD">Miter Gate / Hydraulic Cylinder Repair</option>
+            <option value="CRANE_LIFT">Crane / Bulkhead / Stop-Log Lift (Ch. 16)</option>
+            <option value="ELEC_LOTO">Electrical Cabinet / Switchgear LOTO (Ch. 12)</option>
+            <option value="CONFINED">Confined Space / Dam Gallery Entry (Ch. 34)</option>
+            <option value="OVER_WATER">Lock-Wall / Marine Work Over Water (Ch. 19 &amp; 21)</option>
+            <option value="WINTER_ICE">Winter Ice Control / De-Icing Operations</option>
+          </select>
+        </div>
+        <div>
+          <label class="fld">Activity Title (Appears on ENG 6206)</label>
+          <input type="text" id="ahaActivity" value="Motor or Equipment Maintenance">
+        </div>
+        <div>
+          <label class="fld">Date</label>
+          <input type="date" id="ahaDate">
+        </div>
+        <div>
+          <label class="fld">Prepared By</label>
+          <input type="text" id="ahaPreparedBy" placeholder="e.g., J. Smith, Lock &amp; Dam Mechanic">
+        </div>
+        <div>
+          <label class="fld">Reviewed By (Lockmaster / Safety)</label>
+          <input type="text" id="ahaReviewedBy" placeholder="e.g., Lockmaster / SSHO">
+        </div>
+        <div>
+          <label class="fld">Equipment to De-Energize (ENG Form 1927)</label>
+          <input type="text" id="ahaDeenergize" placeholder="e.g., Landwall Miter Gate #2 HPU &amp; Breaker #4">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Step 2 &mdash; Toggle Hazard Points &amp; Residual RAC</h2>
+          <p class="muted">Check every hazard present on this job. Controls, EM 385-1-1 citations, and required ANSI PPE update automatically.</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label class="fld" style="margin:0;">Task Residual RAC:</label>
+          <select id="ahaResidualRac" style="width:auto;">
+            <option value="L" selected>L — Low Risk</option>
+            <option value="M">M — Moderate Risk</option>
+            <option value="H">H — High Risk</option>
+            <option value="E">E — Extremely High Risk</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="hazard-grid" id="hazardToggleGrid"></div>
+
+      <div style="margin-top:14px;">
+        <label class="fld">Optional Site-Specific Notes / Additional Custom Hazard</label>
+        <input type="text" id="ahaNotes" placeholder="e.g., Coordinate with auxiliary chamber tow lockages; river stage rising — monitor tailwater.">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Step 3 &mdash; Review Live ENG Form 6206 Preview &amp; Print to PDF</h2>
+          <p class="muted">Verify every section below, then click Print / Save Official PDF (includes full RAC Matrix, Approval Block &amp; Employee Sign-Off Sheet).</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-emerald btn-sm" id="btnPrintAha">&#128424;&#65039; Print / Save Official PDF</button>
+          <button class="btn btn-blue btn-sm" id="btnWordAha">&#128196; Download Editable Word (.doc)</button>
+        </div>
+      </div>
+      <div class="aha-preview-box" id="ahaLivePreview"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 2: SAFETY COMMAND OVERVIEW
+       ========================================================= -->
+  <section id="view-command" class="view-panel">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: Safety Command Overview (District / Basin / Facility)</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>Who this is for:</strong> District Safety Officers, Operations Chiefs, OPMs, and Lockmasters.</li>
+        <li><strong>What it shows:</strong> Instant roll-up of active LOTO isolations, expired crew certifications (do-not-assign alerts), open near-misses, and facility safety traffic lights for your selected scope.</li>
+      </ul>
+    </details>
+    <div class="kpi-grid" id="cmdKpis"></div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>LRP Facility Safety Readiness Board</h2>
+          <p class="muted">Red = Expired critical cert or high-risk near-miss &bull; Amber = Active LOTO or cert expiring &le;30d &bull; Green = Clear.</p>
+        </div>
+        <button class="btn btn-amber btn-sm" id="btnPrintSafetyBrief">&#128424;&#65039; Print Safety Command Packet</button>
+      </div>
+      <div class="site-grid" id="cmdSiteGrid"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 3: LOTO (ENG 1927) & TRAINING EXPIRY RADAR
+       ========================================================= -->
+  <section id="view-loto" class="view-panel">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: Active LOTO Board &amp; Crew Certification Expiry Radar</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>LOTO Board:</strong> Tracks active Hazardous Energy Control isolations (ENG Form 1927) across shifts and prints a clean Shift-to-Shift Handoff Sheet.</li>
+        <li><strong>Training Radar:</strong> Flags expired CPR/AED, EM 385-1-1, LOTO, Crane, and Confined Space credentials so no one is assigned to hazardous work with a lapsed cert. Drop your own CSV anytime!</li>
+      </ul>
+    </details>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>&#128274; Active LOTO / ENG Form 1927 Isolations</h2>
+            <p class="muted">Log active locks/tags so incoming shifts see every isolated energy source.</p>
+          </div>
+          <button class="btn btn-amber btn-sm" id="btnPrintLoto">Print Shift Handoff</button>
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input type="text" id="lotoEquip" placeholder="Equipment (e.g., Miter Gate #2 HPU)">
+          <select id="lotoEnergy">
+            <option value="Electrical + Hydraulic">Electrical + Hydraulic</option>
+            <option value="Electrical (480V)">Electrical (480V)</option>
+            <option value="Hydraulic / Mechanical">Hydraulic / Mechanical</option>
+            <option value="Gravitational / Water Head">Gravitational / Water Head</option>
+          </select>
+          <input type="text" id="lotoWho" placeholder="Authorized Person (Lock Holder)">
+          <button class="btn btn-emerald btn-sm" id="btnAddLoto">+ Log Active LOTO</button>
+        </div>
+        <div class="table-wrap">
+          <table class="dark" id="lotoTable">
+            <thead><tr><th>Facility</th><th>Equipment</th><th>Energy Source</th><th>Holder</th><th>Action</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>&#127891; Crew Training &amp; Cert Expiry Radar</h2>
+            <p class="muted">Red = Expired (Pull From Task) &bull; Amber = Expiring &le;30d &bull; Green = Current.</p>
+          </div>
+          <label class="btn btn-blue btn-sm" style="cursor:pointer;">
+            Load Cert CSV
+            <input type="file" id="certCsvInput" accept=".csv,.tsv,.txt" style="display:none;">
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="dark" id="certTable">
+            <thead><tr><th>Employee</th><th>Facility</th><th>Certification</th><th>Expires</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 4: 10-SECOND NEAR-MISS & HAZARD LOG
+       ========================================================= -->
+  <section id="view-nearmiss" class="view-panel">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: 10-Second Near-Miss &amp; Hazard Capture (ER 385-1-40)</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>Why it matters:</strong> Captures close calls right on the lock wall without fighting clunky forms, and formats a clean <code>ER 385-1-40</code> initial notification to paste into Teams or email Safety.</li>
+      </ul>
+    </details>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Log a Near-Miss or Uncorrected Hazard (10 Seconds)</h2>
+          <p class="muted">Applies to the currently selected facility above (or District-wide).</p>
+        </div>
+      </div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <select id="nmSeverity">
+          <option value="HIGH">High Potential (Could Cause Serious Injury)</option>
+          <option value="MODERATE" selected>Moderate Potential (Close Call / Slip / Pinch)</option>
+          <option value="LOW">Low Potential (Housekeeping / Minor Hazard)</option>
+        </select>
+        <input type="text" id="nmWho" placeholder="Reported By (Optional)">
+        <input type="text" id="nmDesc" placeholder="What happened or what hazard did you spot?" style="grid-column:span 2;">
+      </div>
+      <button class="btn btn-red btn-sm" id="btnAddNearMiss">+ Log Near-Miss &amp; Copy ER 385-1-40 Notice</button>
+    </div>
+
+    <div class="card">
+      <h2>Logged Near-Misses &amp; Hazards</h2>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table class="dark" id="nmTable">
+          <thead><tr><th>Date</th><th>Facility</th><th>Potential</th><th>Description</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 5: PLAIN-ENGLISH GUIDE & HELP
+       ========================================================= -->
+  <section id="view-guide" class="view-panel">
+    <div class="card">
+      <h2>What JI-SAFETY Does &amp; How It Helps Every Level</h2>
+      <p class="muted" style="margin-bottom:12px;">100% offline, zero-ATO, read/write local browser tool built specifically around Pittsburgh District's real <strong>ENG FORM 6206 (AUG 2023)</strong> and <strong>EM 385-1-1 (2024)</strong>.</p>
+      <div class="site-grid">
+        <div class="site-card">
+          <strong style="color:#6ee7b7; font-family:var(--mono);">1. SHOP FLOOR &amp; LOCK CREWS</strong>
+          <p class="muted" style="margin-top:5px;">Generates a complete, compliant 8-page <strong>ENG Form 6206 AHA</strong> in 60 seconds instead of 1 hour — with exact ANSI PPE, LOTO steps, and Employee Sign-Off sheet ready to print to PDF.</p>
+        </div>
+        <div class="site-card">
+          <strong style="color:#fcd34d; font-family:var(--mono);">2. LOCKMASTERS &amp; SUPERVISORS</strong>
+          <p class="muted" style="margin-top:5px;">Tracks active <strong>LOTO (ENG Form 1927)</strong> energy isolations across shifts and checks crew certifications before assigning crane, confined space, or electrical work.</p>
+        </div>
+        <div class="site-card">
+          <strong style="color:#93c5fd; font-family:var(--mono);">3. SAFETY OFFICER &amp; COMMAND</strong>
+          <p class="muted" style="margin-top:5px;">Instant safety readiness traffic lights across all 38 LRP Locks, Dams &amp; Flood-Control Reservoirs + 1-click printable Safety Command Briefings.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // =========================================================================
+  // 1. ALL 38 PITTSBURGH DISTRICT (LRP) FACILITIES (22 LOCKS + 16 FLOOD DAMS)
+  // =========================================================================
+  const LRP_FACILITIES = [
+    { id: "emsworth", name: "Emsworth L&D", kind: "LOCK", basin: "OHIO" },
+    { id: "dashields", name: "Dashields L&D", kind: "LOCK", basin: "OHIO" },
+    { id: "montgomery", name: "Montgomery L&D", kind: "LOCK", basin: "OHIO" },
+    { id: "newcumberland", name: "New Cumberland L&D", kind: "LOCK", basin: "OHIO" },
+    { id: "pikeisland", name: "Pike Island L&D", kind: "LOCK", basin: "OHIO" },
+    { id: "hannibal", name: "Hannibal L&D", kind: "LOCK", basin: "OHIO" },
+    { id: "braddock", name: "Monongahela L&D 2 (Braddock)", kind: "LOCK", basin: "MONONGAHELA" },
+    { id: "murtha", name: "Monongahela L&D 4 (Charleroi / Murtha)", kind: "LOCK", basin: "MONONGAHELA" },
+    { id: "maxwell", name: "Maxwell L&D", kind: "LOCK", basin: "MONONGAHELA" },
+    { id: "grays", name: "Grays Landing L&D", kind: "LOCK", basin: "MONONGAHELA" },
+    { id: "pointmarion", name: "Point Marion L&D", kind: "LOCK", basin: "MONONGAHELA" },
+    { id: "morgantown", name: "Morgantown L&D", kind: "LOCK", basin: "MONONGAHELA" },
+    { id: "hildebrand", name: "Hildebrand L&D", kind: "LOCK", basin: "MONONGAHELA" },
+    { id: "opekiska", name: "Opekiska L&D", kind: "LOCK", basin: "MONONGAHELA" },
+    { id: "ar2", name: "Allegheny L&D 2", kind: "LOCK", basin: "ALLEGHENY" },
+    { id: "ar3", name: "C.W. Bill Young L&D (Allegheny 3)", kind: "LOCK", basin: "ALLEGHENY" },
+    { id: "ar4", name: "Allegheny L&D 4", kind: "LOCK", basin: "ALLEGHENY" },
+    { id: "ar5", name: "Allegheny L&D 5", kind: "LOCK", basin: "ALLEGHENY" },
+    { id: "ar6", name: "Allegheny L&D 6", kind: "LOCK", basin: "ALLEGHENY" },
+    { id: "ar7", name: "Allegheny L&D 7", kind: "LOCK", basin: "ALLEGHENY" },
+    { id: "ar8", name: "Allegheny L&D 8", kind: "LOCK", basin: "ALLEGHENY" },
+    { id: "ar9", name: "Allegheny L&D 9", kind: "LOCK", basin: "ALLEGHENY" },
+    { id: "Kinzua", name: "Kinzua Dam (Allegheny Reservoir)", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "Tionesta", name: "Tionesta Lake", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "EastBranch", name: "East Branch Clarion Lake", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "UnionCity", name: "Union City Dam", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "Woodcock", name: "Woodcock Creek Lake", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "Mahoning", name: "Mahoning Creek Lake", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "CrookedCreek", name: "Crooked Creek Lake", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "Conemaugh", name: "Conemaugh River Lake", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "Loyalhanna", name: "Loyalhanna Lake", kind: "FLOOD", basin: "ALLEGHENY" },
+    { id: "Youghiogheny", name: "Youghiogheny River Lake", kind: "FLOOD", basin: "MONONGAHELA" },
+    { id: "Tygart", name: "Tygart Lake", kind: "FLOOD", basin: "MONONGAHELA" },
+    { id: "StonewallJackson", name: "Stonewall Jackson Lake", kind: "FLOOD", basin: "MONONGAHELA" },
+    { id: "Shenango", name: "Shenango River Lake", kind: "FLOOD", basin: "BEAVER_OHIO" },
+    { id: "Mosquito", name: "Mosquito Creek Lake", kind: "FLOOD", basin: "BEAVER_OHIO" },
+    { id: "MJKirwan", name: "Michael J. Kirwan Reservoir", kind: "FLOOD", basin: "BEAVER_OHIO" },
+    { id: "Berlin", name: "Berlin Lake", kind: "FLOOD", basin: "BEAVER_OHIO" }
+  ];
+
+  const BASIN_LABELS = { ALL: "All Rivers & Basins", OHIO: "Ohio River", MONONGAHELA: "Monongahela", ALLEGHENY: "Allegheny", BEAVER_OHIO: "Beaver / Ohio Dams" };
+
+  // =========================================================================
+  // 2. ENG FORM 6206 HAZARD LIBRARY (MATCHED DIRECTLY TO YOUR REAL FORM!)
+  // =========================================================================
+  const HAZARD_LIBRARY = [
+    {
+      id: "LOTO", label: "Hazardous Energy / LOTO (ENG 1927)", sub: "Electrical, hydraulic, mechanical, pneumatic, or water head",
+      hazard: "Hazardous energy — uncontrolled release (Electrical, hydraulic, mechanical, chemical, pneumatic, or gravitational).",
+      controls: [
+        "Follow Hazard Isolation Procedures (HIP) and Site Specific Energy Control Plan (SSECP).",
+        "Authorized Individual must verify hazardous energy is released and de-energize all affected equipment.",
+        "Complete ENG Form 1927 Safe Clearance Request and apply Energy Isolation Equipment and Tags (ER 385-1-31 / EM 385-1-1 Ch. 12)."
+      ],
+      ppe: ["Voltage-Rated / Cut-Resistant Gloves (ANSI Z49.1)"], equip: "LOTO Locks, Tags & ENG Form 1927"
+    },
+    {
+      id: "CHEMICAL", label: "Chemical / Hydraulic Fluid / SDS", sub: "Inhalation, skin/eye contact, pressure injection",
+      hazard: "Chemical exposure & physiological hazards (Inhalation, ingestion, absorption, pressure injection, skin/eye contact).",
+      controls: [
+        "Consult Safety Data Sheet (SDS) for safe handling, spill containment, and required PPE.",
+        "Verify occupational exposure stays below OEL (EM 385-1-1, 6-8.b). Keep eyewash and spill kit staged nearby."
+      ],
+      ppe: ["Chemical-Resistant Gloves", "Face Shield (ANSI Z87.1)"], equip: "SDS Binder & Spill Containment Kit"
+    },
+    {
+      id: "TOOLS", label: "Hand & Power Tools", sub: "Guards, damaged cords, pinch/struck-by",
+      hazard: "Injury from hand/power tools (struck-by, lacerations, defective components).",
+      controls: [
+        "Before using any power tool, personnel must be familiar with manufacturer operating instructions (EM 385-1-1, 13-3.a).",
+        "Inspect tools before use; keep all protective guards in place; remove defective tools from service immediately."
+      ],
+      ppe: ["Eye Protection (ANSI Z87.1)", "Safety-Toed Shoes (ANSI Z41)"], equip: "Hand / Power Tools (GFCI Protected)"
+    },
+    {
+      id: "NOISE", label: "High Noise (> 85 dBA)", sub: "Machinery, power tools, hydraulic units",
+      hazard: "Noise exposure (Hearing Conservation).",
+      controls: [
+        "Employees exposed to hazardous noise (>85 dBA) must wear hearing protection and be enrolled/trained per 29 CFR 1910.95 or ER 385-1-89 (USACE)."
+      ],
+      ppe: ["Hearing Protection (ANSI/ASA S12.6)"], equip: null
+    },
+    {
+      id: "ERGO", label: "Heavy Lifting (> 50 lbs) / Ergonomics", sub: "Awkward postures, pushing, pulling, vibration",
+      hazard: "Ergonomics (awkward positions, overexertion, repeated motion) & strain from pushing, pulling, or lifting.",
+      controls: [
+        "Use proper lifting techniques — lift with the legs, keep load close to body.",
+        "Use team lift or mechanical assist whenever lifting loads of 50 lbs or more."
+      ],
+      ppe: [], equip: null
+    },
+    {
+      id: "FALL_WATER", label: "Fall Protection (>= 6 ft) / Over Water", sub: "Lock walls, gates, chambers, drowning risk (Ch. 19 & 21)",
+      hazard: "Falls from height (>= 6 ft), work over water/machinery, and drowning hazards.",
+      controls: [
+        "Provide fall protection (guardrails or certified personal fall arrest anchorage) for exposure >= 6 ft (1.8 m), over water, or over machinery (EM 385-1-1 Ch. 21).",
+        "Wear USCG-approved Personal Flotation Device (PFD) whenever drowning/water hazard exists (Ch. 19); stage throw ring and rescue skiff."
+      ],
+      ppe: ["USCG-Approved PFD (Type III/V)", "Full-Body Fall Harness (ANSI Z359)", "Hard Hat (ANSI Z89.1)"], equip: "Fall Protection Harness, Lanyard & Rescue Ring"
+    },
+    {
+      id: "CRANE", label: "Crane / Bulkhead / Overhead Lift (Ch. 16)", sub: "Rigging failure, swing radius, suspended loads",
+      hazard: "Overhead suspended loads, rigging failure, crane tip-over, or struck-by swing radius.",
+      controls: [
+        "Verify crane operator & rigger qualifications and current annual crane inspection (EM 385-1-1 Ch. 16).",
+        "Inspect all slings/shackles before lift; barricade swing radius; use tag lines; never stand under suspended load."
+      ],
+      ppe: ["Hard Hat (ANSI Z89.1)", "High-Visibility Vest"], equip: "Crane / Load Handling Equipment & Certified Rigging"
+    },
+    {
+      id: "CONFINED", label: "Confined Space / Dam Gallery (Ch. 34)", sub: "Oxygen deficiency, toxic gas, restricted egress",
+      hazard: "Confined space atmospheric hazards (O2 deficiency, H2S/CO/LEL) and restricted emergency rescue.",
+      controls: [
+        "Complete Confined Space Entry Permit; perform continuous calibrated 4-gas air monitoring prior to and during entry (EM 385-1-1 Ch. 34).",
+        "Station trained attendant outside entry point with verified communication and non-entry retrieval/rescue plan."
+      ],
+      ppe: ["4-Gas Personal Air Monitor", "Hard Hat (ANSI Z89.1)"], equip: "Calibrated 4-Gas Meter, Blower & Retrieval Tripod"
+    },
+    {
+      id: "RADIATION", label: "Welding / Non-Ionizing Radiation / Hot Work", sub: "Arc flash, UV/IR, sparks, fire",
+      hazard: "Non-ionizing radiation (UV/IR/laser), arc flash, sparks, and fire hazard.",
+      controls: [
+        "Issue Hot Work Permit; clear combustibles within 35 ft; stage fire extinguisher and 30-min fire watch.",
+        "Use welding screens/barriers, limit exposure time, and wear shaded eye/face protection."
+      ],
+      ppe: ["Shaded Welding Hood / Face Shield (ANSI Z87.1)", "FR Gloves (ANSI Z49.1)"], equip: "Fire Extinguisher & Welding Screens"
+    }
+  ];
+
+  const TEMPLATES = {
+    MOTOR_MAINT: { title: "Motor or Equipment Maintenance", rac: "L", hazards: ["LOTO", "CHEMICAL", "TOOLS", "NOISE", "ERGO", "RADIATION"] },
+    MITER_HYD:   { title: "Miter Gate / Hydraulic Cylinder Repair", rac: "M", hazards: ["LOTO", "CHEMICAL", "TOOLS", "NOISE", "ERGO", "FALL_WATER"] },
+    CRANE_LIFT:  { title: "Crane / Bulkhead / Stop-Log Lift Operations", rac: "M", hazards: ["CRANE", "FALL_WATER", "TOOLS", "NOISE", "ERGO"] },
+    ELEC_LOTO:   { title: "Electrical Panel & Switchgear LOTO Maintenance", rac: "M", hazards: ["LOTO", "TOOLS", "NOISE"] },
+    CONFINED:    { title: "Confined Space / Dam Inspection Gallery Entry", rac: "H", hazards: ["CONFINED", "LOTO", "TOOLS", "NOISE", "FALL_WATER"] },
+    OVER_WATER:  { title: "Lock-Wall & Marine Structure Maintenance Over Water", rac: "M", hazards: ["FALL_WATER", "TOOLS", "NOISE", "ERGO"] },
+    WINTER_ICE:  { title: "Winter Ice Control, Air Bubbler & De-Icing Operations", rac: "M", hazards: ["FALL_WATER", "LOTO", "TOOLS", "NOISE", "ERGO"] }
+  };
+
+  const APPROVAL_BY_RAC = {
+    L: "Supervisor / Lockmaster (EM 385-1-1, para 1-6)",
+    M: "Operations Project Manager (OPM) / Site Safety Officer",
+    H: "Operations Division Chief & District Safety Office",
+    E: "District Commander (Requires Highest-Level Acceptance)"
+  };
+
+  // =========================================================================
+  // 3. APP STATE (PRE-LOADED WITH REALISTIC LRP DEMO DATA)
+  // =========================================================================
+  let state = {
+    scopeKind: "ALL",
+    scopeBasin: "ALL",
+    scopeFacId: "emsworth",
+    selectedHazards: new Set(TEMPLATES.MOTOR_MAINT.hazards),
+    lotoList: [
+      { id: 1, site: "Emsworth L&D", equip: "Landwall Miter Gate #2 HPU & Breaker #4", energy: "Electrical + Hydraulic", holder: "M. Kowalski", date: new Date().toISOString().slice(0,10) },
+      { id: 2, site: "Montgomery L&D", equip: "Spillway Gate #6 Drive Motor Disconnect", energy: "Electrical (480V)", holder: "R. Miller", date: new Date().toISOString().slice(0,10) }
+    ],
+    certs: [
+      { emp: "M. Kowalski", site: "Emsworth L&D", cert: "LOTO Authorized (ER 385-1-31)", expires: offsetDate(140) },
+      { emp: "D. Vance", site: "Emsworth L&D", cert: "CPR / First Aid / AED", expires: offsetDate(-12) },
+      { emp: "R. Miller", site: "Montgomery L&D", cert: "Crane & Rigging Qualified (Ch. 16)", expires: offsetDate(18) },
+      { emp: "T. Jenkins", site: "Dashields L&D", cert: "Confined Space Entry/Rescue (Ch. 34)", expires: offsetDate(-5) },
+      { emp: "S. Novak", site: "Monongahela L&D 4 (Charleroi / Murtha)", cert: "EM 385-1-1 40-Hr Safety", expires: offsetDate(220) },
+      { emp: "K. Brooks", site: "Kinzua Dam (Allegheny Reservoir)", cert: "Fall Protection Competent Person", expires: offsetDate(24) }
+    ],
+    nearMisses: [
+      { date: offsetDate(-3), site: "Emsworth L&D", sev: "HIGH", who: "Lock Crew B", desc: "Hydraulic hose fitting wept pressurized oil during gate jog test — crew stepped clear and locked out HPU immediately." },
+      { date: offsetDate(-9), site: "Dashields L&D", sev: "MODERATE", who: "Maint. Lead", desc: "Icy buildup on lower guard wall grating near miter gate recess; salted and barricaded." }
+    ]
+  };
+
+  function offsetDate(days) { return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10); }
+  function daysUntil(d) { const t = Date.parse(d); return isNaN(t) ? 999 : Math.round((t - Date.now()) / 86400000); }
+  function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function showToast(m) {
+    const el = document.getElementById("toast"); el.textContent = m; el.classList.add("show");
+    clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  // =========================================================================
+  // 4. 3-STEP CASCADING LRP SCOPE BAR
+  // =========================================================================
+  function getCurrentFacilityName() {
+    if (state.scopeFacId !== "ALL") {
+      const f = LRP_FACILITIES.find(x => x.id === state.scopeFacId);
+      if (f) return f.name;
+    }
+    if (state.scopeKind === "LOCK") return "Pittsburgh District — All Locks & Dams";
+    if (state.scopeKind === "FLOOD") return "Pittsburgh District — All Flood-Control Dams";
+    return "Pittsburgh District (LRP) — All Facilities";
+  }
+
+  function getScopedFacilities() {
+    return LRP_FACILITIES.filter(f => {
+      if (state.scopeKind !== "ALL" && f.kind !== state.scopeKind) return false;
+      if (state.scopeBasin !== "ALL" && f.basin !== state.scopeBasin) return false;
+      if (state.scopeFacId !== "ALL" && f.id !== state.scopeFacId) return false;
+      return true;
+    });
+  }
+
+  function renderScopeBar() {
+    document.querySelectorAll("[data-scope-kind]").forEach(btn => {
+      const k = btn.dataset.scopeKind;
+      btn.classList.remove("active", "active-lock", "active-flood");
+      if (k === state.scopeKind) btn.classList.add(k === "LOCK" ? "active-lock" : k === "FLOOD" ? "active-flood" : "active");
+    });
+
+    const kindPool = LRP_FACILITIES.filter(f => state.scopeKind === "ALL" || f.kind === state.scopeKind);
+    const basins = ["ALL", ...Array.from(new Set(kindPool.map(f => f.basin)))];
+    if (!basins.includes(state.scopeBasin)) state.scopeBasin = "ALL";
+
+    const bar = document.getElementById("scopeBasinBar");
+    bar.innerHTML = basins.map(b => {
+      const cnt = b === "ALL" ? kindPool.length : kindPool.filter(f => f.basin === b).length;
+      return `<button class="scope-pill ${b === state.scopeBasin ? "active" : ""}" data-scope-basin="${b}">${esc(BASIN_LABELS[b] || b)} (${cnt})</button>`;
+    }).join("");
+    bar.querySelectorAll("[data-scope-basin]").forEach(btn => {
+      btn.addEventListener("click", () => { state.scopeBasin = btn.dataset.scopeBasin; state.scopeFacId = "ALL"; renderScopeBar(); renderAll(); });
+    });
+
+    const facPool = kindPool.filter(f => state.scopeBasin === "ALL" || f.basin === state.scopeBasin);
+    const sel = document.getElementById("scopeFacilitySelect");
+    const valid = new Set(["ALL", ...facPool.map(f => f.id)]);
+    if (!valid.has(state.scopeFacId)) state.scopeFacId = "ALL";
+    sel.innerHTML = `<option value="ALL">All Matching Facilities (${facPool.length})</option>` +
+      facPool.map(f => `<option value="${f.id}" ${state.scopeFacId === f.id ? "selected" : ""}>${esc(f.name)} (${f.kind === "FLOOD" ? "Flood Dam" : "Lock & Dam"})</option>`).join("");
+
+    document.getElementById("scopeActiveText").textContent = "Scope: " + getCurrentFacilityName();
+  }
+
+  // =========================================================================
+  // 5. ENG FORM 6206 AUTO-BUILDER & PRINTABLE DOCUMENT GENERATOR
+  // =========================================================================
+  function renderHazardToggles() {
+    const grid = document.getElementById("hazardToggleGrid");
+    grid.innerHTML = HAZARD_LIBRARY.map(h => {
+      const on = state.selectedHazards.has(h.id);
+      return `
+        <label class="haz-toggle ${on ? "on" : ""}">
+          <input type="checkbox" data-haz-id="${h.id}" ${on ? "checked" : ""}>
+          <div><strong>${esc(h.label)}</strong><span>${esc(h.sub)}</span></div>
+        </label>`;
+    }).join("");
+    grid.querySelectorAll("[data-haz-id]").forEach(cb => {
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selectedHazards.add(cb.dataset.hazId);
+        else state.selectedHazards.delete(cb.dataset.hazId);
+        renderHazardToggles();
+        renderAhaPreview();
+      });
+    });
+  }
+
+  function buildEng6206Html(fullDocument) {
+    const activity = document.getElementById("ahaActivity").value.trim() || "Motor or Equipment Maintenance";
+    const dateVal = document.getElementById("ahaDate").value || new Date().toISOString().slice(0, 10);
+    const location = getCurrentFacilityName();
+    const prep = document.getElementById("ahaPreparedBy").value.trim() || "___________________________";
+    const rev = document.getElementById("ahaReviewedBy").value.trim() || "___________________________";
+    const deen = document.getElementById("ahaDeenergize").value.trim() || "(Specify breaker / valve / HPU on ENG Form 1927)";
+    const notes = document.getElementById("ahaNotes").value.trim() || "LRP Standard Activity Hazard Analysis";
+    const rac = document.getElementById("ahaResidualRac").value || "L";
+    const selected = HAZARD_LIBRARY.filter(h => state.selectedHazards.has(h.id));
+    const hasLoto = state.selectedHazards.has("LOTO");
+
+    const ppeSet = new Set(["Safety-Toed Shoes (ANSI Z41)", "Eye Protection (ANSI Z87.1)", "Gloves (ANSI Z49.1)"]);
+    selected.forEach(h => h.ppe.forEach(p => ppeSet.add(p)));
+
+    const taskHazList = selected.map((h, i) => `${i + 1}. ${h.hazard}`).join("<br><br>") || "1. Standard equipment & tool hazards.";
+    const taskCtrlList = selected.map((h, i) => h.controls.map((c, j) => `${i + 1}.${j + 1} ${c}`).join("<br>")).join("<br><br>") || "1.1 Follow EM 385-1-1 and manufacturer safe operating instructions.";
+
+    const lotoRow = hasLoto ? `
+      <tr>
+        <td><b>HAZARDOUS ENERGY CONTROL:</b><br>De-energize equipment in affected area and verify out of service.<br><br>1. Fill out ENG Form 1927 Safe Clearance Request.<br>2. De-energize: <i>${esc(deen)}</i><br>3. Fix Energy Isolation Equipment &amp; Tags.</td>
+        <td>1. Hazardous energy — uncontrolled release (electrical, hydraulic, mechanical, chemical, pneumatic, or gravitational).<br><br>2. Loss of Communication.<br><br>3. Untrained personnel performing work.</td>
+        <td>1.1 Hazard Isolation Procedures (HIP) &amp; Site Specific Energy Control Plan (SSECP).<br>1.2 Authorized Individual verifies zero energy state.<br>1.3 Complete ENG Form 1927 Safe Clearance Request &amp; apply locks/tags (ER 385-1-31).<br>2.1 Inspect &amp; test comms prior to task.<br>3.1 Verify all Authorized/Affected personnel training is current.</td>
+        <td style="text-align:center;font-weight:bold;">L</td>
+      </tr>` : "";
+
+    const bodyHtml = `
+      <div style="text-align:center; border:2px solid #000; padding:8px; margin-bottom:8px;">
+        <div style="font-size:11pt; font-weight:bold;">U.S. Army Corps of Engineers (USACE)</div>
+        <div style="font-size:13pt; font-weight:bold;">ACTIVITY HAZARD ANALYSIS (AHA)</div>
+        <div style="font-size:8.5pt;">For use of this form, see EM 385-1-1; the proponent agency is CESO. &nbsp;|&nbsp; <b>ENG FORM 6206, AUG 2023</b></div>
+      </div>
+      <div style="font-size:8.5pt; border:1px solid #000; padding:6px 8px; margin-bottom:8px;">
+        <b>Purpose:</b> The Activity Hazard Analysis Worksheet is a tool used in the Risk Management Process. Residual RAC must be communicated and accepted by the proper approval authority before beginning the activity. AHAs must be provided to, and reviewed by, all involved employees prior to starting the task.
+      </div>
+      <table>
+        <tr>
+          <td style="width:52%;">
+            <b>Activity:</b> ${esc(activity)}<br>
+            <b>Location:</b> ${esc(location)}<br>
+            <b>Date:</b> ${esc(dateVal)}<br>
+            <b>Prepared By:</b> ${esc(prep)}<br>
+            <b>Reviewed By:</b> ${esc(rev)}<br>
+            <b>Notes:</b> ${esc(notes)}
+          </td>
+          <td style="width:48%;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b>Overall Risk Assessment Code (RAC):</b>
+              <span style="border:2px solid #000; padding:2px 12px; font-weight:bold; font-size:12pt;">${esc(rac)}</span>
+            </div>
+            <table style="font-size:7.5pt; text-align:center; margin-top:4px;">
+              <tr><th>Severity \\ Prob</th><th>Freq</th><th>Likely</th><th>Occas</th><th>Seldom</th><th>Unlikely</th></tr>
+              <tr><td><b>Catastrophic</b></td><td style="background:#555;color:#fff;">E</td><td style="background:#555;color:#fff;">E</td><td style="background:#999;">H</td><td style="background:#999;">H</td><td style="background:#ccc;">M</td></tr>
+              <tr><td><b>Critical</b></td><td style="background:#555;color:#fff;">E</td><td style="background:#999;">H</td><td style="background:#999;">H</td><td style="background:#ccc;">M</td><td>L</td></tr>
+              <tr><td><b>Marginal</b></td><td style="background:#999;">H</td><td style="background:#ccc;">M</td><td style="background:#ccc;">M</td><td>L</td><td>L</td></tr>
+              <tr><td><b>Negligible</b></td><td style="background:#ccc;">M</td><td>L</td><td>L</td><td>L</td><td>L</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%;">JOB STEPS</th>
+            <th style="width:26%;">HAZARDS (Recognized / Anticipated)</th>
+            <th style="width:42%;">CONTROLS (Actions to Eliminate or Minimize Hazards)</th>
+            <th style="width:8%; text-align:center;">RESIDUAL RAC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>PREPARE FOR ACTIVITY:</b><br>- Review AHA, EAP, Fire Prevention Plan &amp; Emergency Contacts.<br>- Consult SDS.<br>- Identify First Aid/CPR/AED &amp; Comms.</td>
+            <td>1. Situational Awareness.<br>2. Untrained personnel performing or supporting work.</td>
+            <td>1.1 Ensure all affected personnel acknowledge and sign AHA.<br>2.1 Verify current documented training.<br>2.2 Review EAP, FPP, Emergency Contacts, First Aid/AED &amp; SDS.<br>2.3 Establish reliable comms to activate emergency services.</td>
+            <td style="text-align:center;font-weight:bold;">L</td>
+          </tr>
+          <tr>
+            <td><b>GENERAL:</b><br>(Potential during performance of entire activity)</td>
+            <td>1. Fatigue &bull; 2. Weather (rain/snow/heat/cold) &bull; 3. Abrasive surfaces &bull; 4. Tools &bull; 5. Slips/trips/falls &bull; 6. Lifting strain (&gt;50 lbs) &bull; 7. Pinch points &bull; 8. Struck-by &bull; 9. Steep terrain &bull; 10. Wildlife &bull; 11. Poisonous plants &bull; 12. Water/drowning.</td>
+            <td>1.1 Take breaks; do not operate equipment &gt;12 hrs on duty.<br>2.1 Stop work if weather becomes dangerous; hydrate.<br>4.1 Keep guards in place; inspect tools.<br>5.1 Keep work area clean; wear safety-toed footwear.<br>6.1 Lift with legs; team lift &gt;50 lbs.<br>7.1 Keep hands clear of pinch points; no cell phones while operating equipment.<br>12.1 Wear USCG-approved PFD when water/drowning hazard exists.</td>
+            <td style="text-align:center;font-weight:bold;">L</td>
+          </tr>
+          <tr>
+            <td><b>SURVEY WORK AREA &amp; PREPARE TOOLS:</b><br>- Inspect tools &amp; site hazards.<br>- Place barriers.<br>- Coordinate with Lockmaster &amp; Affected personnel.</td>
+            <td>1. Equipment/tool failure.<br>2. Slips/trips &amp; obstructions.<br>3. Falls &gt;= 6 ft, over water, or over machinery.</td>
+            <td>1.1 Inspect tools before use; tag out defective items.<br>2.1 Clear access for emergency response.<br>3.1 Provide fall protection (&gt;= 6 ft, over water, or over machinery) per EM 385-1-1 Ch. 21 (guardrails or certified anchorages).</td>
+            <td style="text-align:center;font-weight:bold;">L</td>
+          </tr>
+          ${lotoRow}
+          <tr>
+            <td><b>${esc(activity.toUpperCase())}</b></td>
+            <td>${taskHazList}</td>
+            <td>${taskCtrlList}</td>
+            <td style="text-align:center;font-weight:bold;">${esc(rac)}</td>
+          </tr>
+          <tr>
+            <td><b>CLEAN UP, STORAGE &amp; DEBRIEFING:</b><br>Inspect/clean/store tools and conduct post-job safety debriefing.</td>
+            <td>1. Damaged tools stored.<br>2. Chemical/environmental residue.</td>
+            <td>1.1 Inspect, clean, and store tools per manufacturer.<br>2.1 Store chemicals per SDS.<br>3.1 Conduct debriefing on safety &amp; lessons learned.</td>
+            <td style="text-align:center;font-weight:bold;">L</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table>
+        <thead><tr><th style="width:24%;">EQUIPMENT</th><th style="width:36%;">TRAINING</th><th style="width:40%;">INSPECTION</th></tr></thead>
+        <tbody>
+          <tr><td>Site Specific Equipment${selected.filter(h => h.equip).map(h => "<br>- " + esc(h.equip)).join("")}</td><td>Operators must be trained, qualified, and designated in writing to operate the specific equipment.</td><td>Inspect per manufacturer instructions before each use. Remove defective equipment from service immediately.</td></tr>
+          <tr><td>Personal Protective Equipment (PPE)</td><td>Trained in use, care, maintenance, limitations, and proper fit.</td><td>Visually inspect PPE before each use per EM 385-1-1 (5-5.a &amp; 5-5.b). Do not use defective or expired PPE.</td></tr>
+          <tr><td>Hand / Power Tools</td><td>Trained and familiar with manufacturer safe operating instructions (13-3.a).</td><td>Check guards, cords, GFCI, and safety devices prior to use.</td></tr>
+        </tbody>
+      </table>
+
+      <div style="border:1px solid #000; padding:8px; margin-top:8px; font-size:8.5pt;">
+        <b>Involved Personnel:</b> Authorized / Qualified Personnel, Lockmaster / Supervisor, and All Affected &amp; Incidental Individuals.<br>
+        <b>PPE Required:</b> ${Array.from(ppeSet).map(esc).join(" &bull; ")}
+      </div>
+
+      <table style="margin-top:8px;">
+        <thead><tr><th colspan="2" style="text-align:center;">Approval Authority (Required for Overall RAC ${esc(rac)}: ${esc(APPROVAL_BY_RAC[rac])})</th></tr></thead>
+        <tbody>
+          <tr><td><b>PRINTED NAME:</b><br><br></td><td><b>PRINTED TITLE:</b><br><br></td></tr>
+          <tr><td><b>DIGITAL SIGNATURE:</b><br><br></td><td><b>DATE:</b><br><br></td></tr>
+        </tbody>
+      </table>
+
+      <div style="page-break-before: always; margin-top:14px;">
+        <div style="text-align:center; font-weight:bold; border:1px solid #000; padding:6px; background:#f1f5f9;">
+          EMPLOYEE DOCUMENTATION SHEET<br>
+          <span style="font-weight:normal; font-size:8.5pt;">AHAs must be provided to and reviewed by all involved employees prior to starting the task. Each employee must document their review with a signature.</span>
+        </div>
+        <table>
+          <thead><tr><th style="width:26%;">NAME</th><th style="width:34%;">OCCUPATION / DESIGNATION (Competent or Qualified Person)</th><th style="width:26%;">SIGNATURE</th><th style="width:14%;">DATE</th></tr></thead>
+          <tbody>${Array(8).fill("<tr><td style='height:26px;'></td><td></td><td></td><td></td></tr>").join("")}</tbody>
+        </table>
+      </div>
+    `;
+
+    if (!fullDocument) return bodyHtml;
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>ENG FORM 6206 AHA — ${esc(activity)}</title>
+      <style>
+        body { font-family: "Times New Roman", Georgia, serif; color: #000; margin: 20px; font-size: 9.5pt; line-height: 1.35; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 8.8pt; }
+        th { background: #e2e8f0; color: #000; border: 1px solid #000; padding: 5px 6px; text-align: left; }
+        td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; }
+        @media print { body { margin: 10px; } }
+      </style></head><body>${bodyHtml}</body></html>`;
+  }
+
+  function renderAhaPreview() {
+    const rac = document.getElementById("ahaResidualRac").value || "L";
+    const pill = document.getElementById("overallRacPill");
+    pill.textContent = rac;
+    pill.className = "rac-pill rac-" + rac;
+    document.getElementById("approvalAuthText").textContent = "Approval: " + APPROVAL_BY_RAC[rac];
+    document.getElementById("ahaLivePreview").innerHTML = buildEng6206Html(false);
+  }
+
+  // =========================================================================
+  // 6. RENDER SAFETY COMMAND, LOTO, TRAINING RADAR & NEAR-MISSES
+  // =========================================================================
+  function renderAll() {
+    const scopedFacs = getScopedFacilities();
+    const scopedNames = new Set(scopedFacs.map(f => f.name));
+    const isAll = state.scopeKind === "ALL" && state.scopeBasin === "ALL" && state.scopeFacId === "ALL";
+    const inScope = (site) => isAll || scopedNames.has(site);
+
+    const lotos = state.lotoList.filter(l => inScope(l.site));
+    const certs = state.certs.filter(c => inScope(c.site));
+    const nms = state.nearMisses.filter(n => inScope(n.site));
+
+    const expired = certs.filter(c => daysUntil(c.expires) < 0);
+    const expiring30 = certs.filter(c => { const d = daysUntil(c.expires); return d >= 0 && d <= 30; });
+    const highNm = nms.filter(n => n.sev === "HIGH");
+
+    // Pulse & Badges
+    document.getElementById("pLoto").textContent = lotos.length;
+    document.getElementById("pExpired").textContent = expired.length;
+    document.getElementById("pNearMiss").textContent = nms.length;
+    document.getElementById("pulseDot").classList.toggle("alert", expired.length > 0 || highNm.length > 0);
+    document.getElementById("badgeCmd").textContent = expired.length + highNm.length;
+    document.getElementById("badgeLoto").textContent = lotos.length + expired.length;
+    document.getElementById("badgeNm").textContent = nms.length;
+
+    // Command KPIs
+    document.getElementById("cmdKpis").innerHTML = `
+      <div class="kpi ${expired.length ? "red" : "emerald"}"><div class="kpi-label">Expired Crew Certs</div><div class="kpi-val">${expired.length}</div><div class="kpi-sub">Pull from restricted task until renewed</div></div>
+      <div class="kpi ${expiring30.length ? "amber" : "emerald"}"><div class="kpi-label">Certs Expiring &le; 30d</div><div class="kpi-val">${expiring30.length}</div><div class="kpi-sub">Schedule renewal before lapse</div></div>
+      <div class="kpi ${lotos.length ? "amber" : "emerald"}"><div class="kpi-label">Active LOTO Isolations</div><div class="kpi-val">${lotos.length}</div><div class="kpi-sub">Open ENG Form 1927 clearances</div></div>
+      <div class="kpi ${highNm.length ? "red" : "emerald"}"><div class="kpi-label">Near-Misses Logged</div><div class="kpi-val">${nms.length}</div><div class="kpi-sub">${highNm.length} high-potential close call(s)</div></div>`;
+
+    // Facility Safety Traffic Lights
+    const siteCards = scopedFacs.map(f => {
+      const fExp = certs.filter(c => c.site === f.name && daysUntil(c.expires) < 0).length;
+      const fLoto = lotos.filter(l => l.site === f.name).length;
+      const fNm = nms.filter(n => n.site === f.name && n.sev === "HIGH").length;
+      let status = "green", lbl = "CLEAR", note = "Zero expired certs or active LOTO flags.";
+      if (fExp > 0 || fNm > 0) { status = "red"; lbl = "ATTENTION"; note = `${fExp} expired cert(s), ${fNm} high-risk near-miss.`; }
+      else if (fLoto > 0) { status = "amber"; lbl = "ACTIVE LOTO"; note = `${fLoto} active ENG Form 1927 isolation(s).`; }
+      return { f, status, lbl, note };
+    }).sort((a, b) => ({ red: 0, amber: 1, green: 2 }[a.status] - { red: 0, amber: 1, green: 2 }[b.status]));
+
+    document.getElementById("cmdSiteGrid").innerHTML = siteCards.slice(0, 12).map(s => `
+      <div class="site-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+          <strong style="font-size:0.9rem; color:#fff;">${esc(s.f.name)}</strong>
+          <span class="pill pill-${s.status}">${s.lbl}</span>
+        </div>
+        <div class="muted" style="font-size:0.79rem;">${esc(s.note)}</div>
+      </div>`).join("");
+
+    // LOTO Table
+    document.querySelector("#lotoTable tbody").innerHTML = lotos.length
+      ? lotos.map(l => `<tr><td><b>${esc(l.site)}</b></td><td>${esc(l.equip)}</td><td><span class="pill pill-amber">${esc(l.energy)}</span></td><td>${esc(l.holder)}</td><td><button class="btn btn-sm" data-clear-loto="${l.id}">Clear</button></td></tr>`).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:#71717a;padding:16px;">No active LOTO isolations in this scope.</td></tr>`;
+    document.querySelectorAll("[data-clear-loto]").forEach(b => b.addEventListener("click", () => {
+      state.lotoList = state.lotoList.filter(x => x.id !== Number(b.dataset.clearLoto));
+      renderAll(); showToast("LOTO cleared from active board.");
+    }));
+
+    // Cert Table
+    document.querySelector("#certTable tbody").innerHTML = certs.length
+      ? certs.sort((a, b) => daysUntil(a.expires) - daysUntil(b.expires)).map(c => {
+          const d = daysUntil(c.expires);
+          const pill = d < 0 ? `<span class="pill pill-red">EXPIRED (${Math.abs(d)}d ago)</span>` : d <= 30 ? `<span class="pill pill-amber">DUE IN ${d}d</span>` : `<span class="pill pill-green">CURRENT (${d}d)</span>`;
+          return `<tr><td><b>${esc(c.emp)}</b></td><td>${esc(c.site)}</td><td>${esc(c.cert)}</td><td style="font-family:var(--mono);">${esc(c.expires)}</td><td>${pill}</td></tr>`;
+        }).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:#71717a;padding:16px;">No certification records in this scope.</td></tr>`;
+
+    // Near-Miss Table
+    document.querySelector("#nmTable tbody").innerHTML = nms.length
+      ? nms.map((n, i) => `<tr><td style="font-family:var(--mono);">${esc(n.date)}</td><td><b>${esc(n.site)}</b></td><td><span class="pill ${n.sev === "HIGH" ? "pill-red" : n.sev === "MODERATE" ? "pill-amber" : "pill-blue"}">${esc(n.sev)}</span></td><td>${esc(n.desc)}</td><td><button class="btn btn-sm" data-copy-nm="${i}">Copy Notice</button></td></tr>`).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:#71717a;padding:16px;">No near-misses logged in this scope.</td></tr>`;
+    document.querySelectorAll("[data-copy-nm]").forEach(b => b.addEventListener("click", () => {
+      const n = nms[Number(b.dataset.copyNm)];
+      navigator.clipboard?.writeText(`[ER 385-1-40 NEAR-MISS] ${n.date} | ${n.site} | Potential: ${n.sev} | Reported By: ${n.who} | Details: ${n.desc}`);
+      showToast("ER 385-1-40 notice copied!");
+    }));
+
+    renderAhaPreview();
+  }
+
+  // =========================================================================
+  // 7. ACTIONS & EVENT WIRING
+  // =========================================================================
+  function switchView(v) {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.toggle("active", p.id === "view-" + v));
+  }
+  document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+  document.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => switchView(b.dataset.jump)));
+
+  document.querySelectorAll("[data-scope-kind]").forEach(btn => btn.addEventListener("click", () => {
+    state.scopeKind = btn.dataset.scopeKind; state.scopeBasin = "ALL"; state.scopeFacId = "ALL";
+    renderScopeBar(); renderAll();
+  }));
+  document.getElementById("scopeFacilitySelect").addEventListener("change", e => {
+    state.scopeFacId = e.target.value; renderScopeBar(); renderAll();
+  });
+
+  document.getElementById("ahaTemplate").addEventListener("change", e => {
+    const t = TEMPLATES[e.target.value];
+    if (!t) return;
+    document.getElementById("ahaActivity").value = t.title;
+    document.getElementById("ahaResidualRac").value = t.rac;
+    state.selectedHazards = new Set(t.hazards);
+    renderHazardToggles();
+    renderAhaPreview();
+  });
+
+  ["ahaActivity", "ahaDate", "ahaPreparedBy", "ahaReviewedBy", "ahaDeenergize", "ahaNotes", "ahaResidualRac"].forEach(id => {
+    document.getElementById(id).addEventListener("input", renderAhaPreview);
+    document.getElementById(id).addEventListener("change", renderAhaPreview);
+  });
+
+  function printAhaPdf() {
+    const win = window.open("", "_blank");
+    if (!win) { showToast("Allow pop-ups to Print / Save PDF."); return; }
+    win.document.open(); win.document.write(buildEng6206Html(true)); win.document.close();
+    setTimeout(() => win.print(), 300);
+  }
+  function downloadAhaWord() {
+    const act = (document.getElementById("ahaActivity").value || "AHA").replace(/[^a-z0-9]+/gi, "_");
+    const blob = new Blob(["\uFEFF" + buildEng6206Html(true)], { type: "application/msword;charset=utf-8;" });
+    const u = URL.createObjectURL(blob); const a = document.createElement("a");
+    a.href = u; a.download = `ENG_6206_AHA_${act}_${new Date().toISOString().slice(0,10)}.doc`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(u), 1000);
+    showToast("Downloaded editable ENG Form 6206 (.doc)!");
+  }
+  document.getElementById("btnPrintAha").addEventListener("click", printAhaPdf);
+  document.getElementById("btnTopPrintAha").addEventListener("click", printAhaPdf);
+  document.getElementById("btnWordAha").addEventListener("click", downloadAhaWord);
+  document.getElementById("btnTopWordAha").addEventListener("click", downloadAhaWord);
+
+  document.getElementById("btnAddLoto").addEventListener("click", () => {
+    const equip = document.getElementById("lotoEquip").value.trim();
+    const holder = document.getElementById("lotoWho").value.trim() || "Lock Crew";
+    if (!equip) { showToast("Enter equipment to isolate."); return; }
+    state.lotoList.unshift({ id: Date.now(), site: getCurrentFacilityName(), equip, energy: document.getElementById("lotoEnergy").value, holder, date: new Date().toISOString().slice(0,10) });
+    document.getElementById("lotoEquip").value = "";
+    renderAll(); showToast("Active LOTO logged!");
+  });
+
+  document.getElementById("btnPrintLoto").addEventListener("click", () => {
+    const rows = state.lotoList.map(l => `<tr><td>${esc(l.site)}</td><td>${esc(l.equip)}</td><td>${esc(l.energy)}</td><td>${esc(l.holder)}</td><td>${esc(l.date)}</td></tr>`).join("");
+    const win = window.open("", "_blank"); if (!win) return;
+    win.document.write(`<html><head><title>LOTO Shift Handoff</title><style>body{font-family:Arial;margin:24px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #000;padding:6px;text-align:left;}</style></head><body><h2>USACE LRP — ACTIVE LOTO / ENG FORM 1927 SHIFT HANDOFF (${new Date().toISOString().slice(0,10)})</h2><table><tr><th>Facility</th><th>Isolated Equipment</th><th>Energy Source</th><th>Lock Holder</th><th>Date</th></tr>${rows}</table><p style="margin-top:24px;">Outgoing Shift Lead: ______________________ &nbsp;&nbsp; Incoming Shift Lead: ______________________</p></body></html>`);
+    win.document.close(); setTimeout(() => win.print(), 250);
+  });
+
+  document.getElementById("btnAddNearMiss").addEventListener("click", () => {
+    const desc = document.getElementById("nmDesc").value.trim();
+    if (!desc) { showToast("Enter a short description."); return; }
+    const item = { date: new Date().toISOString().slice(0,10), site: getCurrentFacilityName(), sev: document.getElementById("nmSeverity").value, who: document.getElementById("nmWho").value.trim() || "Anonymous", desc };
+    state.nearMisses.unshift(item);
+    document.getElementById("nmDesc").value = "";
+    navigator.clipboard?.writeText(`[ER 385-1-40 NEAR-MISS] ${item.date} | ${item.site} | Potential: ${item.sev} | Reported By: ${item.who} | Details: ${item.desc}`);
+    renderAll(); showToast("Near-miss logged & ER 385-1-40 notice copied!");
+  });
+
+  document.getElementById("btnPrintSafetyBrief").addEventListener("click", () => {
+    const win = window.open("", "_blank"); if (!win) return;
+    const expRows = state.certs.filter(c => daysUntil(c.expires) <= 30).map(c => `<tr><td>${esc(c.emp)}</td><td>${esc(c.site)}</td><td>${esc(c.cert)}</td><td>${esc(c.expires)}</td></tr>`).join("") || "<tr><td colspan='4'>None</td></tr>";
+    const nmRows = state.nearMisses.map(n => `<tr><td>${esc(n.date)}</td><td>${esc(n.site)}</td><td>${esc(n.sev)}</td><td>${esc(n.desc)}</td></tr>`).join("") || "<tr><td colspan='4'>None</td></tr>";
+    win.document.write(`<html><head><title>JI-SAFETY Command Brief</title><style>body{font-family:Arial;margin:24px;}table{width:100%;border-collapse:collapse;margin-bottom:14px;}th,td{border:1px solid #000;padding:6px;text-align:left;}</style></head><body><h2>USACE PITTSBURGH DISTRICT (LRP) — JI-SAFETY COMMAND BRIEF (${new Date().toISOString().slice(0,10)})</h2><h3>Certifications Expired or Due &le;30 Days</h3><table><tr><th>Employee</th><th>Facility</th><th>Cert</th><th>Expires</th></tr>${expRows}</table><h3>Recent Near-Misses (ER 385-1-40)</h3><table><tr><th>Date</th><th>Facility</th><th>Potential</th><th>Details</th></tr>${nmRows}</table></body></html>`);
+    win.document.close(); setTimeout(() => win.print(), 250);
+  });
+
+  // Optional Training CSV Upload
+  document.getElementById("certCsvInput").addEventListener("change", e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      const lines = ev.target.result.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return;
+      const hdr = lines[0].split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+      const rows = lines.slice(1).map(l => {
+        const cols = l.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+        return { emp: cols[0] || "Employee", site: cols[1] || getCurrentFacilityName(), cert: cols[2] || "Safety Cert", expires: cols[3] || offsetDate(90) };
+      });
+      state.certs = rows;
+      renderAll(); showToast(`Loaded ${rows.length} crew certifications!`);
+    };
+    r.readAsText(f);
+  });
+
+  // Boot
+  document.getElementById("ahaDate").value = new Date().toISOString().slice(0, 10);
+  renderScopeBar();
+  renderHazardToggles();
+  renderAll();
+})();
+</script>
+</body>
+</html>
