@@ -549,6 +549,27 @@
     </details>
     <div class="kpi-grid" id="cmdKpis"></div>
 
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Reactive vs. Proactive Spend &amp; Funding Signals</h2>
+            <p class="muted">Derived automatically from FEM costs &amp; CEFMS PR&amp;C links.</p>
+          </div>
+        </div>
+        <div id="cmdSpendPanel"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Corridor Readiness Rollup (Rivers &amp; Flood Dams)</h2>
+            <p class="muted">Compare open load &amp; urgent breakdowns across LRP corridors.</p>
+          </div>
+        </div>
+        <div id="cmdCorridorBars"></div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-head">
         <div>
@@ -653,6 +674,7 @@
           <p class="muted">Filter to your lock/dam and craft. Every Waiting-on-Parts ticket shows live CEFMS funding &amp; order status.</p>
         </div>
       </div>
+      <div id="shopStatsStrip" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;"></div>
       <div class="filter-row">
         <select id="shopCraftFilter"></select>
         <select id="shopStatusFilter">
@@ -702,6 +724,27 @@
       <div class="card">
         <div class="card-head">
           <div>
+            <h2>14-Day Coming-Due PM Radar &amp; Parts Arrived</h2>
+            <p class="muted">Prevent overdue PMs before they turn red + spot received parts ready for wrench.</p>
+          </div>
+        </div>
+        <div class="action-list" id="mgrEarlyWarnings"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Open Backlog Aging Buckets</h2>
+            <p class="muted" id="mgrAgingSub">How long open work orders have been sitting in the queue.</p>
+          </div>
+        </div>
+        <div id="mgrAgingBars"></div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <div>
             <h2>Planned vs. Firefighting Ratio (PM / CM)</h2>
             <p class="muted">Target &ge; 65% Planned PM. Below 50% signals reactive breakdown mode.</p>
           </div>
@@ -731,6 +774,7 @@
       </ul>
     </details>
     <div class="kpi-grid" id="coordKpis"></div>
+    <div id="coordUnmappedBanner" style="display:none; margin-bottom:12px;"></div>
     <div class="card">
       <div class="card-head">
         <div>
@@ -1433,8 +1477,62 @@
     }).sort((a, b) => ({ red: 0, amber: 1, green: 2 }[a.light] - { red: 0, amber: 1, green: 2 }[b.light]));
 
     const craftMap = new Map();
-    for (const w of open) craftMap.set(w.craft || "Unassigned", (craftMap.get(w.craft || "Unassigned") || 0) + 1);
-    const crafts = Array.from(craftMap.entries()).map(([craft, count]) => ({ craft, count })).sort((a, b) => b.count - a.count);
+    for (const w of open) {
+      const k = w.craft || "Unassigned";
+      if (!craftMap.has(k)) craftMap.set(k, { craft: k, count: 0, urgent: 0 });
+      const entry = craftMap.get(k);
+      entry.count++;
+      if (w.priority <= 2) entry.urgent++;
+    }
+    const crafts = Array.from(craftMap.values()).sort((a, b) => b.count - a.count);
+
+    // Extra zero-extra-data analytics for every user level
+    const cmSpend = wos.filter(w => w.workType === "CM").reduce((s, w) => s + (Number(w.cost) || 0), 0);
+    const pmSpend = wos.filter(w => w.workType === "PM").reduce((s, w) => s + (Number(w.cost) || 0), 0);
+    const totalSpend = cmSpend + pmSpend;
+    const cmSpendPct = totalSpend ? Math.round((cmSpend / totalSpend) * 100) : 0;
+    const pmSpendPct = totalSpend ? 100 - cmSpendPct : 0;
+
+    const openWmatl = open.filter(w => w.status === "WMATL" || w.status === "WMAT");
+    const unlinkedWmatl = openWmatl.filter(w => !w.prc);
+    const readyToWrench = openWmatl.filter(w => w.prc && Number(w.prc.stage) >= 4);
+
+    const nowMs = Date.now();
+    const comingDuePM = open.filter(w => {
+      if (w.workType !== "PM" || w.overdue || !w.targetDate) return false;
+      const t = Date.parse(w.targetDate);
+      if (isNaN(t)) return false;
+      const dLeft = Math.ceil((t - nowMs) / 86400000);
+      return dLeft >= 0 && dLeft <= 14;
+    }).map(w => ({ ...w, daysLeft: Math.max(0, Math.ceil((Date.parse(w.targetDate) - nowMs) / 86400000)) }))
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+
+    const ages = open.map(w => w.ageDays || 0).sort((a, b) => a - b);
+    const medianAge = ages.length ? ages[Math.floor(ages.length / 2)] : 0;
+    const agingBuckets = {
+      b0_7: open.filter(w => w.ageDays <= 7).length,
+      b8_30: open.filter(w => w.ageDays >= 8 && w.ageDays <= 30).length,
+      b31_60: open.filter(w => w.ageDays >= 31 && w.ageDays <= 60).length,
+      b60p: open.filter(w => w.ageDays > 60).length,
+      medianAge
+    };
+
+    const corridorDefs = [
+      { key: "OHIO_LOCK", label: "Ohio River Locks (6)", match: s => s.kind === "LOCK" && s.basin === "OHIO" },
+      { key: "MON_LOCK", label: "Monongahela Locks (8)", match: s => s.kind === "LOCK" && s.basin === "MONONGAHELA" },
+      { key: "ALL_LOCK", label: "Allegheny Locks (8)", match: s => s.kind === "LOCK" && s.basin === "ALLEGHENY" },
+      { key: "FLOOD", label: "Flood-Control Dams (16)", match: s => s.kind === "FLOOD" }
+    ];
+    const corridors = corridorDefs.map(c => {
+      const grp = sites.filter(c.match);
+      return {
+        label: c.label,
+        facCount: grp.length,
+        open: grp.reduce((sum, x) => sum + x.open, 0),
+        urgentCM: grp.reduce((sum, x) => sum + x.urgentCM, 0),
+        redSites: grp.filter(x => x.light === "red").length
+      };
+    }).filter(c => c.facCount > 0);
 
     const hygieneIssues = [];
     for (const w of wos) {
@@ -1446,10 +1544,16 @@
       if (!w.owi) missing.push("CEFMS OWI");
       if (missing.length > 0 && !isClosedStatus(w.status)) hygieneIssues.push({ type: "MISSING_FIELDS", label: "Missing Key Fields", wo: w, fix: "Populate: " + missing.join(", ") });
     }
+    const zombieCost = hygieneIssues.filter(i => i.type === "ZOMBIE_COMP").reduce((s, i) => s + (Number(i.wo.cost) || 0), 0);
+    const unmappedSites = Array.from(new Set(wos.filter(w => !w.facId).map(w => w.site)));
     const cleanCount = wos.length - new Set(hygieneIssues.map(h => h.wo.woNum)).size;
     const hygieneScore = wos.length ? Math.round((cleanCount / wos.length) * 100) : 100;
 
-    return { wos, open, urgentCM, overduePM, stuckAppr, stuckParts, badActors, sites, crafts, hygieneIssues, hygieneScore };
+    return {
+      wos, open, urgentCM, overduePM, stuckAppr, stuckParts, badActors, sites, crafts,
+      hygieneIssues, hygieneScore, cmSpend, pmSpend, cmSpendPct, pmSpendPct,
+      unlinkedWmatl, readyToWrench, comingDuePM, agingBuckets, corridors, zombieCost, unmappedSites
+    };
   }
 
   function renderAll() {
@@ -1654,6 +1758,35 @@
       </div>
     `;
 
+    // Command Spend & Funding Signal Panel
+    document.getElementById("cmdSpendPanel").innerHTML = `
+      <div class="bar-row">
+        <div class="bar-label"><span>Reactive Breakdown Spend (CM)</span><span style="font-family:var(--mono); color:${A.cmSpendPct > 60 ? "#fca5a5" : "#fcd34d"};">${fmtMoney(A.cmSpend)} (${A.cmSpendPct}%)</span></div>
+        <div class="bar-track"><div class="bar-fill ${A.cmSpendPct > 60 ? "red" : "amber"}" style="width:${A.cmSpendPct}%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>Proactive Preventive Spend (PM)</span><span style="font-family:var(--mono); color:#6ee7b7;">${fmtMoney(A.pmSpend)} (${A.pmSpendPct}%)</span></div>
+        <div class="bar-track"><div class="bar-fill green" style="width:${A.pmSpendPct}%"></div></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; font-size:12px;">
+        <span class="pill ${A.unlinkedWmatl.length ? "pill-red" : "pill-green"}">Parts Needed — Not Ordered Yet (WMATL, no PR&amp;C): ${A.unlinkedWmatl.length}</span>
+        <span class="pill ${A.readyToWrench.length ? "pill-green" : ""}">Parts Arrived at Warehouse (Ready to Work): ${A.readyToWrench.length}</span>
+        <span class="pill ${A.comingDuePM.length ? "pill-amber" : "pill-green"}">Scheduled Maintenance (PM) Due in &le;14 Days: ${A.comingDuePM.length}</span>
+      </div>`;
+
+    // Corridor Readiness Rollup
+    const maxCorr = Math.max(1, ...A.corridors.map(c => c.open));
+    document.getElementById("cmdCorridorBars").innerHTML = A.corridors.length
+      ? A.corridors.map(c => `
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>${esc(c.label)}</span>
+              <span style="font-family:var(--mono);">${c.open} Open &bull; ${c.urgentCM} Urgent &bull; ${c.redSites} Red</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill ${c.redSites > 0 ? "red" : c.open > 0 ? "amber" : "green"}" style="width:${Math.max(6, Math.round((c.open / maxCorr) * 100))}%"></div></div>
+          </div>`).join("")
+      : `<div class="muted">Select a broader scope to compare river corridors.</div>`;
+
     const items = [];
     if (A.stuckParts.length) {
       const amt = A.stuckParts.reduce((s, w) => s + (Number(w.cost) || 0), 0);
@@ -1734,6 +1867,14 @@
 
   function renderShopView(A) {
     const data = A || computeAnalytics(true);
+    const strip = document.getElementById("shopStatsStrip");
+    if (strip) {
+      const craftPills = data.crafts.map(c => `<span class="pill ${c.urgent ? "pill-amber" : ""}">${esc(c.craft)}: ${c.count} open${c.urgent ? ` (${c.urgent} urgent)` : ""}</span>`).join("");
+      const readyPill = data.readyToWrench.length
+        ? `<span class="pill pill-green">&#9989; ${data.readyToWrench.length} Part(s) Arrived at Warehouse (Still Marked Waiting on Parts): ${data.readyToWrench.map(w => esc(w.woNum)).join(", ")}</span>`
+        : "";
+      strip.innerHTML = readyPill + craftPills;
+    }
     const craftF = document.getElementById("shopCraftFilter").value;
     const statusF = document.getElementById("shopStatusFilter").value;
     const q = document.getElementById("shopSearch").value.trim().toLowerCase();
@@ -1810,6 +1951,34 @@
     drawStuck("mgrStuckAppr", A.stuckAppr, "Zero tickets stuck in WAPPR > 7 days.");
     drawStuck("mgrStuckParts", A.stuckParts, "Zero tickets stuck in WMATL > 14 days.");
 
+    // 14-Day Coming-Due PM Radar + Parts Arrived (Ready to Wrench)
+    const earlyItems = [];
+    A.readyToWrench.forEach(w => {
+      earlyItems.push(`<div class="action-item" style="border-left-color:#10b981;"><div><strong style="color:#6ee7b7;">PARTS AT WAREHOUSE (READY TO WORK): ${esc(w.site)} &mdash; ${esc(w.woNum)}</strong><br><span class="muted">${esc(w.desc)} (Parts arrived per ${esc(w.prc?.prcNum || "CEFMS")}, ticket still marked Waiting on Parts)</span></div><span class="pill pill-green">AT WAREHOUSE</span></div>`);
+    });
+    A.comingDuePM.forEach(w => {
+      earlyItems.push(`<div class="action-item sev-amber"><div><strong>SCHEDULED MAINTENANCE DUE IN ${w.daysLeft}d: ${esc(w.site)} &mdash; ${esc(w.woNum)}</strong><br><span class="muted">${esc(w.desc)} (Target date: ${esc(w.targetDate)})</span></div><span class="pill pill-amber">DUE &le;14d</span></div>`);
+    });
+    document.getElementById("mgrEarlyWarnings").innerHTML = earlyItems.length
+      ? earlyItems.join("")
+      : `<div class="action-item"><span class="muted">No PMs coming due in the next 14 days and no received parts waiting in WMATL.</span></div>`;
+
+    // Open Backlog Aging Buckets
+    const ab = A.agingBuckets;
+    document.getElementById("mgrAgingSub").textContent = `Median open ticket age: ${ab.medianAge} days across ${A.open.length} open work order(s).`;
+    const maxB = Math.max(1, ab.b0_7, ab.b8_30, ab.b31_60, ab.b60p);
+    const buckets = [
+      { lbl: "Fresh (0–7 days)", val: ab.b0_7, cls: "green" },
+      { lbl: "Active (8–30 days)", val: ab.b8_30, cls: "" },
+      { lbl: "Aging (31–60 days)", val: ab.b31_60, cls: "amber" },
+      { lbl: "Stale (60+ days)", val: ab.b60p, cls: "red" }
+    ];
+    document.getElementById("mgrAgingBars").innerHTML = buckets.map(b => `
+      <div class="bar-row">
+        <div class="bar-label"><span>${b.lbl}</span><span style="font-family:var(--mono);">${b.val} WOs</span></div>
+        <div class="bar-track"><div class="bar-fill ${b.cls}" style="width:${b.val ? Math.max(6, Math.round((b.val / maxB) * 100)) : 0}%"></div></div>
+      </div>`).join("");
+
     document.getElementById("mgrRatioBars").innerHTML = A.sites.map(s => `
       <div class="bar-row">
         <div class="bar-label"><span>${esc(s.site)}</span><span style="font-family:var(--mono);">${s.pmPct}% PM (${s.pmTotal}/${s.cmTotal})</span></div>
@@ -1819,8 +1988,8 @@
     const maxC = Math.max(1, ...A.crafts.map(c => c.count));
     document.getElementById("mgrCraftBars").innerHTML = A.crafts.map(c => `
       <div class="bar-row">
-        <div class="bar-label"><span>${esc(c.craft)}</span><span style="font-family:var(--mono);">${c.count} Open</span></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c.count / maxC) * 100)}%"></div></div>
+        <div class="bar-label"><span>${esc(c.craft)}</span><span style="font-family:var(--mono);">${c.count} Open${c.urgent ? ` (${c.urgent} P1-2)` : ""}</span></div>
+        <div class="bar-track"><div class="bar-fill ${c.urgent ? "amber" : ""}" style="width:${Math.round((c.count / maxC) * 100)}%"></div></div>
       </div>`).join("");
   }
 
@@ -1833,7 +2002,7 @@
         <div class="kpi-label">Data Hygiene Score</div><div class="kpi-val">${A.hygieneScore}%</div><div class="kpi-sub">MSC / RAM audit readiness</div>
       </div>
       <div class="kpi ${z ? "amber" : "emerald"}">
-        <div class="kpi-label">Zombie COMP (&gt;30d)</div><div class="kpi-val">${z}</div><div class="kpi-sub">Needs COMP &rarr; CLOSE</div>
+        <div class="kpi-label">Finished Jobs Not Closed (&gt;30d)</div><div class="kpi-val">${z}</div><div class="kpi-sub">${A.zombieCost ? fmtMoney(A.zombieCost) + " still tied up in CEFMS — change COMP to CLOSE" : "Completed (COMP) jobs needing final closeout"}</div>
       </div>
       <div class="kpi ${g ? "red" : "emerald"}">
         <div class="kpi-label">Ghost INPRG (&gt;60d)</div><div class="kpi-val">${g}</div><div class="kpi-sub">Likely finished, never updated</div>
@@ -1841,6 +2010,16 @@
       <div class="kpi ${m ? "amber" : "emerald"}">
         <div class="kpi-label">Missing Key Fields</div><div class="kpi-val">${m}</div><div class="kpi-sub">Missing Asset / Pri / CEFMS OWI</div>
       </div>`;
+
+    const unm = document.getElementById("coordUnmappedBanner");
+    if (unm) {
+      if (A.unmappedSites.length) {
+        unm.style.display = "block";
+        unm.innerHTML = `<div class="action-item sev-amber"><div><strong>${A.unmappedSites.length} Unmapped Maximo Site Code(s) Detected:</strong> <code>${A.unmappedSites.map(esc).join("</code>, <code>")}</code> &mdash; these rows did not match one of the 38 LRP facility aliases.</div></div>`;
+      } else {
+        unm.style.display = "none";
+      }
+    }
 
     const f = document.getElementById("coordIssueFilter").value;
     const rows = f === "ALL" ? A.hygieneIssues : A.hygieneIssues.filter(i => i.type === f);
@@ -2299,7 +2478,7 @@
     "1. Ground every answer in the LIVE SCREEN STATE provided below. Cite exact WO numbers, facility names, asset numbers, PR&C numbers, dollar amounts, and age days. Never fabricate data.",
     "2. Check datasetBadge: if DEMO DATA is loaded, gently remind users drafting official memos that they can click 'Load FEM / CEFMS CSV' to load real Maximo data.",
     "3. JI-FEM is strictly READ-ONLY. Never claim to write back to FEM/Maximo or CEFMS. Guide users to copy updates, export Audit Cleanup CSVs, or print/download Briefing Packets.",
-    "4. Tailor tone to the user's role: Command (4-bullet executive takeaways), Lockmaster/OPM (facility bottlenecks & Friday SITREPs), Shop Floor (Part-to-Wrench status & 10-sec update copier), FEM Coordinator (Data Hygiene fixes).",
+    "4. PLAIN LANGUAGE FIRST: Always write in clear, everyday English. Avoid jargon. Whenever you must mention a USACE/Maximo/CEFMS code (like WAPPR, WMATL, COMP, OWI, PR&C, or PM/CM), immediately explain what it means in plain English (e.g., 'WMATL — waiting on parts'). Tailor depth to the user's role: Command (4-bullet executive takeaways), Lockmaster/OPM (facility bottlenecks & Friday SITREPs), Shop Floor (Part-to-Wrench status & 10-sec update copier), FEM Coordinator (Data Hygiene fixes).",
     "5. Teach the app clearly when asked 'how do I...':",
     "   - Top Scope Bar: All Assets (38) / Locks & Dams (22) / Flood Control (16) -> River/Basin chips -> Facility dropdown.",
     "   - Top Buttons: 'Load FEM / CEFMS CSV' (uploads CSV + Column Auto-Mapper), 'Lockmaster Reports' (Combined Packet, Weekly SITREP, Parts Escalation, Audit Cleanup, Bad Actors + Print PDF / Word .doc), '5-Min Auto-Feed' (daily 06:00 Maximo email + Power Automate -> fem_latest.csv in Teams SharePoint).",
@@ -2357,6 +2536,7 @@
   }
 
   function buildScreenContextPrompt(userQ) {
+    const A = computeAnalytics(true);
     const packet = buildReportText("COMBINED_PACKET");
     const badge = document.getElementById("dataBadge")?.textContent || "Unknown";
     const meta = JSON.stringify({
@@ -2366,7 +2546,18 @@
       scopeBasin: state.scopeBasin,
       scopeFacId: state.scopeFacId,
       datasetBadge: badge,
-      totalWorkOrdersLoaded: state.workOrders.length
+      totalWorkOrdersLoaded: state.workOrders.length,
+      roleStats: {
+        reactiveCmSpend: fmtMoney(A.cmSpend) + ` (${A.cmSpendPct}%)`,
+        proactivePmSpend: fmtMoney(A.pmSpend) + ` (${A.pmSpendPct}%)`,
+        unfundedWmatlCount: A.unlinkedWmatl.length,
+        partsArrivedReadyToWrench: A.readyToWrench.map(w => `${w.woNum} (${w.site})`),
+        comingDuePM14d: A.comingDuePM.map(w => `${w.woNum} (${w.site}, due in ${w.daysLeft}d)`),
+        backlogAging: A.agingBuckets,
+        craftLoad: A.crafts,
+        zombieCompUnliquidated: fmtMoney(A.zombieCost),
+        unmappedSiteCodes: A.unmappedSites
+      }
     });
     return `LIVE SCREEN STATE META:\n${meta}\n\nCURRENT SCREEN DATA PACKET:\n${packet}\n\nUSER QUESTION: ${userQ}`;
   }

@@ -427,6 +427,26 @@
       </ul>
     </details>
     <div class="kpi-grid" id="cmdKpis"></div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Crew Training Renewal Forecast (30 / 60 / 90 Days)</h2>
+            <p class="muted" id="cmdCertForecastSub">Plan refresher classes before certifications expire.</p>
+          </div>
+        </div>
+        <div id="cmdCertForecast"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Qualified Crew Coverage by Safety Skill</h2>
+            <p class="muted">Shows how many current vs. expired staff you have for each required safety qualification.</p>
+          </div>
+        </div>
+        <div id="cmdQualDepth"></div>
+      </div>
+    </div>
     <div class="card">
       <div class="card-head">
         <div>
@@ -460,6 +480,7 @@
           </div>
           <button class="btn btn-amber btn-sm" id="btnPrintLoto">Print Shift Handoff</button>
         </div>
+        <div id="lotoLongWatch" style="margin-bottom:8px;"></div>
         <div class="form-grid" style="margin-bottom:10px;">
           <input type="text" id="lotoEquip" placeholder="Equipment (e.g., Miter Gate #2 HPU)">
           <select id="lotoEnergy">
@@ -1107,7 +1128,15 @@
 
     const expired = certs.filter(c => daysUntil(c.expires) < 0);
     const expiring30 = certs.filter(c => { const d = daysUntil(c.expires); return d >= 0 && d <= 30; });
+    const expiring60 = certs.filter(c => { const d = daysUntil(c.expires); return d > 30 && d <= 60; });
+    const expiring90 = certs.filter(c => { const d = daysUntil(c.expires); return d > 60 && d <= 90; });
+    const current90p = certs.filter(c => daysUntil(c.expires) > 90);
+    const compliancePct = certs.length ? Math.round(((certs.length - expired.length) / certs.length) * 100) : 100;
     const highNm = nms.filter(n => n.sev === "HIGH");
+    const longLotos = lotos.filter(l => {
+      const t = Date.parse(l.date);
+      return !isNaN(t) && Math.floor((Date.now() - t) / 86400000) >= 7;
+    });
 
     // Pulse & Badges
     document.getElementById("pLoto").textContent = lotos.length;
@@ -1118,12 +1147,67 @@
     document.getElementById("badgeLoto").textContent = lotos.length + expired.length;
     document.getElementById("badgeNm").textContent = nms.length;
 
-    // Command KPIs
+    // Command KPIs (Plain Language + Code Explanations)
     document.getElementById("cmdKpis").innerHTML = `
-      <div class="kpi ${expired.length ? "red" : "emerald"}"><div class="kpi-label">Expired Crew Certs</div><div class="kpi-val">${expired.length}</div><div class="kpi-sub">Pull from restricted task until renewed</div></div>
-      <div class="kpi ${expiring30.length ? "amber" : "emerald"}"><div class="kpi-label">Certs Expiring &le; 30d</div><div class="kpi-val">${expiring30.length}</div><div class="kpi-sub">Schedule renewal before lapse</div></div>
-      <div class="kpi ${lotos.length ? "amber" : "emerald"}"><div class="kpi-label">Active LOTO Isolations</div><div class="kpi-val">${lotos.length}</div><div class="kpi-sub">Open ENG Form 1927 clearances</div></div>
-      <div class="kpi ${highNm.length ? "red" : "emerald"}"><div class="kpi-label">Near-Misses Logged</div><div class="kpi-val">${nms.length}</div><div class="kpi-sub">${highNm.length} high-potential close call(s)</div></div>`;
+      <div class="kpi ${expired.length ? "red" : "emerald"}"><div class="kpi-label">Expired Crew Certs</div><div class="kpi-val">${expired.length}</div><div class="kpi-sub">Training Compliance: ${compliancePct}% &bull; Pull expired staff from restricted work</div></div>
+      <div class="kpi ${expiring30.length ? "amber" : "emerald"}"><div class="kpi-label">Certs Expiring &le; 30 Days</div><div class="kpi-val">${expiring30.length}</div><div class="kpi-sub">Schedule renewal before they lapse</div></div>
+      <div class="kpi ${lotos.length ? "amber" : "emerald"}"><div class="kpi-label">Active Lockouts (LOTO)</div><div class="kpi-val">${lotos.length}</div><div class="kpi-sub">Open ENG Form 1927 energy isolations${longLotos.length ? ` (${longLotos.length} open &ge;7d)` : ""}</div></div>
+      <div class="kpi ${highNm.length ? "red" : "emerald"}"><div class="kpi-label">Near-Misses Logged</div><div class="kpi-val">${nms.length}</div><div class="kpi-sub">${highNm.length} high-risk close call(s) (ER 385-1-40)</div></div>`;
+
+    // 30 / 60 / 90-Day Renewal Forecast
+    const forecastSub = document.getElementById("cmdCertForecastSub");
+    if (forecastSub) forecastSub.textContent = `Overall Training Compliance: ${compliancePct}% (${certs.length - expired.length} of ${certs.length} certs current).`;
+    const forecastEl = document.getElementById("cmdCertForecast");
+    if (forecastEl) {
+      const maxF = Math.max(1, expired.length, expiring30.length, expiring60.length, expiring90.length, current90p.length);
+      const rows = [
+        { lbl: "Expired — Do Not Assign to Task", val: expired.length, color: "#ef4444" },
+        { lbl: "Expiring Soon (1–30 Days)", val: expiring30.length, color: "#f59e0b" },
+        { lbl: "Coming Up (31–60 Days)", val: expiring60.length, color: "#3b82f6" },
+        { lbl: "Plan Ahead (61–90 Days)", val: expiring90.length, color: "#6366f1" },
+        { lbl: "Current (More Than 90 Days Left)", val: current90p.length, color: "#10b981" }
+      ];
+      forecastEl.innerHTML = rows.map(r => `
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+            <span>${r.lbl}</span><span style="font-family:var(--mono); font-weight:700;">${r.val}</span>
+          </div>
+          <div style="height:8px; background:#181920; border-radius:999px; overflow:hidden; border:1px solid var(--border);">
+            <div style="height:100%; width:${r.val ? Math.max(6, Math.round((r.val / maxF) * 100)) : 0}%; background:${r.color}; border-radius:999px;"></div>
+          </div>
+        </div>`).join("");
+    }
+
+    // Qualification Bench Depth (Current vs Expired by Skill)
+    const qualEl = document.getElementById("cmdQualDepth");
+    if (qualEl) {
+      const qMap = new Map();
+      certs.forEach(c => {
+        const key = c.cert || "General Safety";
+        if (!qMap.has(key)) qMap.set(key, { cert: key, current: 0, expired: 0 });
+        const item = qMap.get(key);
+        if (daysUntil(c.expires) < 0) item.expired++; else item.current++;
+      });
+      const qList = Array.from(qMap.values()).sort((a, b) => b.expired - a.expired || a.current - b.current);
+      qualEl.innerHTML = qList.length
+        ? qList.map(q => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:12px;">
+              <span style="font-weight:600; color:#e4e4e7;">${esc(q.cert)}</span>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <span class="pill ${q.current === 0 ? "pill-red" : "pill-green"}">${q.current} Current</span>
+                ${q.expired ? `<span class="pill pill-red">${q.expired} Expired</span>` : ""}
+              </div>
+            </div>`).join("")
+        : `<div class="muted">No certifications loaded in this scope.</div>`;
+    }
+
+    // Long-Duration LOTO Watch Banner (>= 7 days open)
+    const lotoWatch = document.getElementById("lotoLongWatch");
+    if (lotoWatch) {
+      lotoWatch.innerHTML = longLotos.length
+        ? `<div style="background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.45); border-radius:9px; padding:8px 10px; font-size:12px; color:#fcd34d;"><strong>&#9888;&#65039; Long-Running Lockout Watch:</strong> ${longLotos.length} lockout(s) have been active for 7+ days &mdash; double-check physical locks/tags at shift change.</div>`
+        : "";
+    }
 
     // Facility Safety Traffic Lights
     const siteCards = scopedFacs.map(f => {
@@ -1294,7 +1378,7 @@
     "1. Safety-first & zero fabricated citations: Base controls, ANSI PPE, and approval authorities on EM 385-1-1 (2024), ER 385-1-31 (LOTO), and ER 385-1-40 (Near-Misses). Never invent paragraph numbers.",
     "2. Ground every answer in the LIVE SCREEN STATE provided below (active facility, AHA activity, Residual RAC, toggled hazards, active LOTO items, expired/expiring certs, near-misses).",
     "3. Enforce RAC approval levels strictly: L=Supervisor/Lockmaster, M=OPM/Site Safety Officer, H=Ops Division Chief & District Safety Office, E=District Commander. Flag any EXPIRED certification as STOP / DO NOT ASSIGN.",
-    "4. Write in plain, actionable lock-wall English suitable for a 07:00 tailgate briefing.",
+    "4. PLAIN LANGUAGE FIRST: Always write in clear, everyday lock-wall English that anyone can understand at a 07:00 tailgate briefing. Whenever you must use a USACE safety code or form number (like AHA, RAC, LOTO, ENG Form 6206, ENG Form 1927, EM 385-1-1, or ER 385-1-40), immediately explain what it means in plain English (e.g., 'LOTO — Lockout/Tagout to keep power and hydraulics shut off').",
     "5. Teach the app step-by-step when asked 'how do I...':",
     "   - Top 3-Step Scope Bar sets the facility on ENG Form 6206 and filters Command/LOTO/Certs.",
     "   - Views: ENG Form 6206 AHA (aha), Safety Command (command), LOTO & Training Radar (loto), Near-Miss Log (nearmiss), Guide (guide).",
@@ -1350,6 +1434,10 @@
     const hazList = HAZARD_LIBRARY.filter(h => state.selectedHazards.has(h.id)).map(h => `${h.id} (${h.label})`).join(", ") || "None";
     const expCerts = state.certs.filter(c => daysUntil(c.expires) < 0).map(c => `${c.emp} (${c.site} — ${c.cert}, expired ${c.expires})`).join("; ") || "None";
     const dueCerts = state.certs.filter(c => { const d = daysUntil(c.expires); return d >= 0 && d <= 30; }).map(c => `${c.emp} (${c.site} — ${c.cert}, due ${c.expires})`).join("; ") || "None";
+    const due60 = state.certs.filter(c => { const d = daysUntil(c.expires); return d > 30 && d <= 60; }).length;
+    const due90 = state.certs.filter(c => { const d = daysUntil(c.expires); return d > 60 && d <= 90; }).length;
+    const compliancePct = state.certs.length ? Math.round(((state.certs.length - state.certs.filter(c => daysUntil(c.expires) < 0).length) / state.certs.length) * 100) : 100;
+    const longLotos = state.lotoList.filter(l => { const t = Date.parse(l.date); return !isNaN(t) && Math.floor((Date.now() - t) / 86400000) >= 7; }).map(l => `${l.site}: ${l.equip} (since ${l.date})`).join("; ") || "None";
     const activeLoto = state.lotoList.map(l => `${l.site}: ${l.equip} [${l.energy}] (${l.holder})`).join("; ") || "None";
     const nms = state.nearMisses.slice(0, 5).map(n => `${n.date} ${n.site} [${n.sev}]: ${n.desc}`).join(" | ") || "None";
     return `LIVE SCREEN STATE:\n` +
@@ -1359,6 +1447,8 @@
       `- Selected Hazard Modules: ${hazList}\n` +
       `- AHA Notes: ${notes}\n` +
       `- Active LOTO (ENG 1927): ${activeLoto}\n` +
+      `- Long-Running LOTO (>=7 days): ${longLotos}\n` +
+      `- Training Compliance: ${compliancePct}% (Due 31-60d: ${due60}, Due 61-90d: ${due90})\n` +
       `- Expired Crew Certs: ${expCerts}\n` +
       `- Expiring <=30d Crew Certs: ${dueCerts}\n` +
       `- Recent Near-Misses (ER 385-1-40): ${nms}\n\n` +
