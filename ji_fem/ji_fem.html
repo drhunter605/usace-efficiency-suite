@@ -478,6 +478,7 @@
       </div>
     </div>
     <div class="hero-actions">
+      <button class="btn btn-emerald" id="btnOpenGenAi">&#10024; GenAI.mil Assistant</button>
       <button class="btn btn-amber" id="btnOpenReports">&#128203; Lockmaster Reports</button>
       <button class="btn btn-blue" id="btnOpenData">&#128194; Load FEM / CEFMS CSV</button>
       <button class="btn btn-sm" id="btnOpenSetup">&#9881;&#65039; 5-Min Auto-Feed</button>
@@ -955,6 +956,58 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- =========================================================
+     MODAL 5: GENAI.MIL INTERACTIVE ASSISTANT + VOICE READ-ALOUD
+     ========================================================= -->
+<div class="modal-backdrop" id="genAiModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>&#10024; GenAI.mil Command Assistant (Screen-Aware + Voice)</h3>
+      <button class="btn btn-sm" id="btnCloseGenAi">Close</button>
+    </div>
+    <p class="muted" style="margin-bottom:10px;">
+      Automatically reads whatever scope &amp; data is currently on screen. Ask a question below, use a 1-click prompt, listen with <strong>Read Aloud</strong>, send directly to <strong>GenAI.mil</strong>, or connect your IL5 API key locally (stored only in your browser, never in GitHub).
+    </p>
+
+    <div class="chip-bar" id="aiQuickChips">
+      <button class="map-chip" data-ai-q="Give me a crisp 4-bullet executive summary of what is on screen right now and what Command needs to unblock today.">Command Screen Brief</button>
+      <button class="map-chip" data-ai-q="Write a persuasive 2-paragraph Rehab & Component Renewal budget justification memo for Division leadership based on our repeat-offender Bad-Actor assets.">Rehab Budget Memo</button>
+      <button class="map-chip" data-ai-q="Draft a short, plain-English Friday email from the Lockmaster summarizing urgent breakdowns, overdue PMs, and stalled CEFMS parts.">Lockmaster Email</button>
+      <button class="map-chip" data-ai-q="Which facilities are falling into reactive firefighting mode and what 3 actions will improve PM compliance fastest?">PM Compliance Plan</button>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input type="text" id="aiQuestionInput" placeholder="Ask anything about what's on screen right now..." style="flex:1;">
+      <button class="btn btn-emerald btn-sm" id="btnAskAi">Ask / Generate</button>
+    </div>
+
+    <pre class="report-out" id="aiResponseBox" style="min-height:130px;">Click a 1-click prompt above or type a question to analyze the current screen...</pre>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-amber btn-sm" id="btnSpeakAi">&#128266; Read Aloud</button>
+        <button class="btn btn-sm" id="btnStopSpeak">&#9209;&#65039; Stop Voice</button>
+        <button class="btn btn-sm" id="btnCopyAiOut">Copy Output</button>
+      </div>
+      <button class="btn btn-blue btn-sm" id="btnSendGenAiMil">&#10024; Copy Prompt &amp; Open GenAI.mil &#8599;</button>
+    </div>
+
+    <details class="page-guide" style="margin-bottom:0;">
+      <summary><span>&#9881;&#65039; Optional: Connect Direct DoD / GenAI.mil IL5 API Endpoint (POST)</span><span>Click to configure &#9662;</span></summary>
+      <p class="muted" style="margin:6px 0 8px;">Saved <strong>only</strong> in your browser's local storage (never sent to GitHub). Leave blank to use instant built-in briefs + 1-click GenAI.mil handoff.</p>
+      <div class="map-grid" style="margin-top:4px;">
+        <div><label>API Endpoint URL (POST)</label><input type="text" id="aiApiUrl" placeholder="https://api.genai.mil/v1/chat/completions"></div>
+        <div><label>API Key / Bearer Token</label><input type="password" id="aiApiKey" placeholder="Paste IL5 key at work..." style="width:100%; background:#111216; color:#f4f4f5; border:1px solid var(--border-hi); border-radius:9px; padding:8px 11px;"></div>
+        <div><label>Model Name (Optional)</label><input type="text" id="aiApiModel" placeholder="gemini-2.5-pro"></div>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-sm" id="btnClearAiCfg">Clear Saved Key</button>
+        <button class="btn btn-emerald btn-sm" id="btnSaveAiCfg">Save Local Config</button>
+      </div>
+    </details>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -2185,6 +2238,141 @@
       } catch (_) {}
     }
   }
+
+  // =========================================================================
+  // GENAI.MIL INTERACTIVE ASSISTANT (SCREEN CONTEXT + POST API + VOICE)
+  // =========================================================================
+  const AI_CFG_KEY = "ji_fem_il5_ai_cfg_v1";
+
+  function loadAiCfg() {
+    try { return JSON.parse(localStorage.getItem(AI_CFG_KEY) || "{}"); } catch { return {}; }
+  }
+  function hydrateAiInputs() {
+    const c = loadAiCfg();
+    document.getElementById("aiApiUrl").value = c.url || "";
+    document.getElementById("aiApiKey").value = c.key || "";
+    document.getElementById("aiApiModel").value = c.model || "";
+  }
+
+  function buildScreenContextPrompt(userQ) {
+    const packet = buildReportText("COMBINED_PACKET");
+    return `You are an expert USACE Pittsburgh District (LRP) Operations & Maintenance briefing advisor.\n` +
+      `Answer the user's question clearly, concisely, and in plain English for Command using ONLY the live JI-FEM screen data below.\n\n` +
+      `USER QUESTION: ${userQ}\n\n` +
+      `CURRENT SCREEN DATA:\n${packet}`;
+  }
+
+  function buildLocalSmartBrief(userQ) {
+    const A = computeAnalytics(true);
+    const scope = getScopeLabel();
+    const redSites = A.sites.filter(s => s.light === "red").map(s => s.site).join(", ") || "none";
+    const topBad = A.badActors.slice(0, 2).map(a => `${a.site} ${a.assetNum} (${a.cmCount} breakdowns, ${fmtMoney(a.totalCost)})`).join(" and ") || "none flagged";
+    return [
+      `[INSTANT ON-SCREEN BRIEF — ${scope}]`,
+      `Question: "${userQ}"`,
+      ``,
+      `1. Readiness Snapshot: ${A.open.length} open work orders across ${A.sites.length} facility(s), with ${A.urgentCM.length} urgent Priority 1-2 breakdown(s) and ${A.overduePM.length} overdue Preventive Maintenance inspection(s).`,
+      `2. Immediate Bottlenecks: ${A.stuckAppr.length} ticket(s) waiting supervisor approval (>7d) and ${A.stuckParts.length} repair(s) stalled waiting on parts/CEFMS (>14d). Facilities needing attention: ${redSites}.`,
+      `3. Rehab / Bad-Actor Signal: Top repeat-offender equipment: ${topBad}.`,
+      `4. Audit Hygiene: FEM Data Hygiene Score is ${A.hygieneScore}% (${A.hygieneIssues.length} cleanup items).`,
+      ``,
+      `(Tip: Click "Copy Prompt & Open GenAI.mil" for a full Gemini narrative, or save your IL5 API key below for direct live POST responses.)`
+    ].join("\n");
+  }
+
+  async function runGenAiQuery(question) {
+    const q = (question || "").trim() || "Summarize what is on screen for Command right now.";
+    const box = document.getElementById("aiResponseBox");
+    const cfg = loadAiCfg();
+
+    if (cfg.url && cfg.key) {
+      box.textContent = "Sending live POST request to configured IL5 / GenAI.mil endpoint...";
+      try {
+        const prompt = buildScreenContextPrompt(q);
+        const isGemini = /generateContent/i.test(cfg.url);
+        const headers = { "Content-Type": "application/json" };
+        let body;
+        if (isGemini) {
+          headers["x-goog-api-key"] = cfg.key;
+          body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
+        } else {
+          headers["Authorization"] = "Bearer " + cfg.key;
+          body = JSON.stringify({
+            model: cfg.model || "gemini-2.5-pro",
+            messages: [
+              { role: "system", content: "You are a concise USACE Operations & Maintenance briefing assistant." },
+              { role: "user", content: prompt }
+            ]
+          });
+        }
+        const res = await fetch(cfg.url, { method: "POST", headers, body });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const reply = json?.choices?.[0]?.message?.content || json?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(json, null, 2);
+        box.textContent = reply;
+        showToast("Live GenAI response received!");
+        return;
+      } catch (err) {
+        box.textContent = `Direct API POST could not complete (${err.message} — likely CORS or network policy).\n\n` + buildLocalSmartBrief(q);
+        return;
+      }
+    }
+    box.textContent = buildLocalSmartBrief(q);
+  }
+
+  function speakText(text) {
+    if (!("speechSynthesis" in window)) { showToast("Voice read-aloud not supported in this browser."); return; }
+    window.speechSynthesis.cancel();
+    const clean = String(text || "").replace(/[*#`_=]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const u = new SpeechSynthesisUtterance(clean);
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
+    showToast("Reading briefing aloud...");
+  }
+
+  document.getElementById("btnOpenGenAi").addEventListener("click", () => {
+    hydrateAiInputs();
+    document.getElementById("genAiModal").classList.add("open");
+    if (document.getElementById("aiResponseBox").textContent.startsWith("Click a 1-click")) {
+      runGenAiQuery("Summarize what is on screen right now for Command.");
+    }
+  });
+  document.getElementById("btnCloseGenAi").addEventListener("click", () => {
+    window.speechSynthesis?.cancel();
+    document.getElementById("genAiModal").classList.remove("open");
+  });
+  document.querySelectorAll("[data-ai-q]").forEach(c => c.addEventListener("click", () => {
+    document.getElementById("aiQuestionInput").value = c.dataset.aiQ;
+    runGenAiQuery(c.dataset.aiQ);
+  }));
+  document.getElementById("btnAskAi").addEventListener("click", () => runGenAiQuery(document.getElementById("aiQuestionInput").value));
+  document.getElementById("aiQuestionInput").addEventListener("keydown", e => { if (e.key === "Enter") runGenAiQuery(e.target.value); });
+  document.getElementById("btnSpeakAi").addEventListener("click", () => speakText(document.getElementById("aiResponseBox").textContent));
+  document.getElementById("btnStopSpeak").addEventListener("click", () => { window.speechSynthesis?.cancel(); showToast("Voice stopped."); });
+  document.getElementById("btnCopyAiOut").addEventListener("click", () => {
+    navigator.clipboard?.writeText(document.getElementById("aiResponseBox").textContent).then(() => showToast("Copied AI briefing!"));
+  });
+  document.getElementById("btnSendGenAiMil").addEventListener("click", () => {
+    const q = document.getElementById("aiQuestionInput").value.trim() || "Summarize what is on screen right now for Command.";
+    navigator.clipboard?.writeText(buildScreenContextPrompt(q)).then(() => {
+      showToast("Prompt + screen data copied! Opening GenAI.mil...");
+      window.open("https://genai.mil", "_blank", "noopener");
+    });
+  });
+  document.getElementById("btnSaveAiCfg").addEventListener("click", () => {
+    localStorage.setItem(AI_CFG_KEY, JSON.stringify({
+      url: document.getElementById("aiApiUrl").value.trim(),
+      key: document.getElementById("aiApiKey").value.trim(),
+      model: document.getElementById("aiApiModel").value.trim()
+    }));
+    showToast("Saved local IL5 API config in browser!");
+  });
+  document.getElementById("btnClearAiCfg").addEventListener("click", () => {
+    localStorage.removeItem(AI_CFG_KEY);
+    hydrateAiInputs();
+    showToast("Cleared saved API key.");
+  });
 
   boot();
 })();

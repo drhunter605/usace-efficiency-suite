@@ -219,6 +219,30 @@
 
   .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 11px; }
   .site-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 11px; padding: 13px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.74); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #14151a; border: 1px solid var(--border-hi); border-radius: 16px;
+    max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 20px 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-head h3 { margin: 0; font-family: var(--mono); font-size: 1rem; text-transform: uppercase; color: #fff; }
+  .chip-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .map-chip {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 10px; border-radius: 999px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    cursor: pointer; text-transform: uppercase;
+  }
+  .map-chip:hover { border-color: var(--emerald-border); color: #6ee7b7; }
+  pre.report-out {
+    background: #09090b; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; font-family: var(--mono); font-size: 0.8rem; color: #e4e4e7;
+    white-space: pre-wrap; max-height: 300px; overflow-y: auto; margin: 10px 0;
+  }
   .toast {
     position: fixed; bottom: 20px; right: 20px; background: #18181b; color: #6ee7b7;
     border: 1px solid var(--emerald-border); padding: 10px 16px; border-radius: 10px;
@@ -253,6 +277,7 @@
       </div>
     </div>
     <div class="hero-actions">
+      <button class="btn btn-amber" id="btnOpenGenAi">&#10024; GenAI.mil Assistant</button>
       <button class="btn btn-emerald" id="btnTopPrintAha">&#128424;&#65039; Print / Save AHA PDF</button>
       <button class="btn btn-blue" id="btnTopWordAha">&#128196; Download AHA Word (.doc)</button>
     </div>
@@ -542,6 +567,58 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- =========================================================
+     MODAL: GENAI.MIL SAFETY ASSISTANT (SCREEN-AWARE + VOICE + POST)
+     ========================================================= -->
+<div class="modal-backdrop" id="genAiModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>&#10024; GenAI.mil Safety Assistant (EM 385-1-1 + Voice)</h3>
+      <button class="btn btn-sm" id="btnCloseGenAi">Close</button>
+    </div>
+    <p class="muted" style="margin-bottom:10px;">
+      Reads your active <strong>ENG Form 6206 AHA</strong>, active <strong>LOTO</strong>, <strong>Training Expiry Radar</strong>, and <strong>Near-Misses</strong> on screen. Ask a question, hear it talk with <strong>Read Aloud</strong>, send directly to <strong>GenAI.mil</strong>, or connect your IL5 API key locally (stored only in your browser).
+    </p>
+
+    <div class="chip-bar">
+      <button class="map-chip" data-ai-q="Generate custom EM 385-1-1 (2024) hazards, specific controls, and ANSI PPE for this exact non-routine lock/dam task so I can add them to ENG Form 6206.">Custom AHA Hazards</button>
+      <button class="map-chip" data-ai-q="Give Command a 4-bullet executive safety posture brief based on what is on screen (expired certs, active LOTO, near-misses).">Command Safety Brief</button>
+      <button class="map-chip" data-ai-q="Draft a short, plain-English morning tailgate safety talk for the lock crew based on our active AHA and recent near-misses.">Morning Tailgate Talk</button>
+      <button class="map-chip" data-ai-q="Which expired or expiring crew certifications and active LOTO items require immediate supervisor action today?">Urgent Cert / LOTO Action</button>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input type="text" id="aiQuestionInput" placeholder="Ask about a weird lock/dam job, EM 385-1-1 controls, or what's on screen..." style="flex:1;">
+      <button class="btn btn-emerald btn-sm" id="btnAskAi">Ask / Generate</button>
+    </div>
+
+    <pre class="report-out" id="aiResponseBox" style="min-height:130px;">Click a 1-click prompt above or type a question about your AHA or District safety posture...</pre>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-amber btn-sm" id="btnSpeakAi">&#128266; Read Aloud</button>
+        <button class="btn btn-sm" id="btnStopSpeak">&#9209;&#65039; Stop Voice</button>
+        <button class="btn btn-sm" id="btnCopyAiOut">Copy Output</button>
+      </div>
+      <button class="btn btn-blue btn-sm" id="btnSendGenAiMil">&#10024; Copy Prompt &amp; Open GenAI.mil &#8599;</button>
+    </div>
+
+    <details class="page-guide" style="margin-bottom:0;">
+      <summary><span>&#9881;&#65039; Optional: Connect Direct DoD / GenAI.mil IL5 API Endpoint (POST)</span><span>Click to configure &#9662;</span></summary>
+      <p class="muted" style="margin:6px 0 8px;">Saved <strong>only</strong> in your local browser storage (never pushed to GitHub). Leave blank to use instant built-in briefs + 1-click GenAI.mil handoff.</p>
+      <div class="form-grid" style="margin-top:4px;">
+        <div><label class="fld">API Endpoint URL (POST)</label><input type="text" id="aiApiUrl" placeholder="https://api.genai.mil/v1/chat/completions"></div>
+        <div><label class="fld">API Key / Bearer Token</label><input type="password" id="aiApiKey" placeholder="Paste IL5 key at work..." style="width:100%; background:#111216; color:#f4f4f5; border:1px solid var(--border-hi); border-radius:9px; padding:8px 11px;"></div>
+        <div><label class="fld">Model Name (Optional)</label><input type="text" id="aiApiModel" placeholder="gemini-2.5-pro"></div>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-sm" id="btnClearAiCfg">Clear Saved Key</button>
+        <button class="btn btn-emerald btn-sm" id="btnSaveAiCfg">Save Local Config</button>
+      </div>
+    </details>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -1152,6 +1229,143 @@
       renderAll(); showToast(`Loaded ${rows.length} crew certifications!`);
     };
     r.readAsText(f);
+  });
+
+  // =========================================================================
+  // 8. GENAI.MIL SAFETY ASSISTANT (SCREEN CONTEXT + POST API + VOICE)
+  // =========================================================================
+  const AI_CFG_KEY = "ji_safety_il5_ai_cfg_v1";
+  function loadAiCfg() { try { return JSON.parse(localStorage.getItem(AI_CFG_KEY) || "{}"); } catch { return {}; } }
+  function hydrateAiInputs() {
+    const c = loadAiCfg();
+    document.getElementById("aiApiUrl").value = c.url || "";
+    document.getElementById("aiApiKey").value = c.key || "";
+    document.getElementById("aiApiModel").value = c.model || "";
+  }
+
+  function buildSafetyContextPrompt(userQ) {
+    const act = document.getElementById("ahaActivity").value || "Equipment Maintenance";
+    const fac = getCurrentFacilityName();
+    const rac = document.getElementById("ahaResidualRac").value || "L";
+    const hazList = HAZARD_LIBRARY.filter(h => state.selectedHazards.has(h.id)).map(h => h.label).join(", ") || "None";
+    const expCerts = state.certs.filter(c => daysUntil(c.expires) < 0).map(c => `${c.emp} (${c.site} — ${c.cert}, expired ${c.expires})`).join("; ") || "None";
+    const activeLoto = state.lotoList.map(l => `${l.site}: ${l.equip} [${l.energy}] (${l.holder})`).join("; ") || "None";
+    const nms = state.nearMisses.slice(0, 5).map(n => `${n.date} ${n.site} [${n.sev}]: ${n.desc}`).join(" | ") || "None";
+    return `You are an expert USACE EM 385-1-1 (2024) Safety Officer for Pittsburgh District (LRP).\n` +
+      `Answer concisely in plain English using the live JI-SAFETY screen state below.\n\n` +
+      `USER QUESTION: ${userQ}\n\n` +
+      `CURRENT SCREEN STATE:\n` +
+      `- Scope / Facility: ${fac}\n` +
+      `- Active AHA Activity: ${act} (Residual RAC: ${rac})\n` +
+      `- Selected Hazards: ${hazList}\n` +
+      `- Active LOTO (ENG 1927): ${activeLoto}\n` +
+      `- Expired Crew Certs: ${expCerts}\n` +
+      `- Recent Near-Misses: ${nms}`;
+  }
+
+  function buildLocalSafetyBrief(userQ) {
+    const fac = getCurrentFacilityName();
+    const act = document.getElementById("ahaActivity").value || "Equipment Maintenance";
+    const rac = document.getElementById("ahaResidualRac").value || "L";
+    const exp = state.certs.filter(c => daysUntil(c.expires) < 0);
+    const due = state.certs.filter(c => { const d = daysUntil(c.expires); return d >= 0 && d <= 30; });
+    return [
+      `[INSTANT SAFETY SCREEN BRIEF — ${fac}]`,
+      `Question: "${userQ}"`,
+      ``,
+      `1. Active AHA Ready: "${act}" (Overall RAC: ${rac} — Approval: ${APPROVAL_BY_RAC[rac]}) with ${state.selectedHazards.size} hazard modules mapped to EM 385-1-1 controls.`,
+      `2. Active LOTO (ENG Form 1927): ${state.lotoList.length} active isolation(s) requiring shift handoff verification.`,
+      `3. Crew Certification Radar: ${exp.length} EXPIRED cert(s) (do not assign to restricted tasks) and ${due.length} expiring within 30 days.`,
+      `4. Near-Misses Logged: ${state.nearMisses.length} record(s) ready for ER 385-1-40 review.`,
+      ``,
+      `(Tip: Click "Copy Prompt & Open GenAI.mil" for tailored EM 385-1-1 hazards/tailgate talks in Gemini for Government, or save your IL5 API key below for direct live POST.)`
+    ].join("\n");
+  }
+
+  async function runGenAiQuery(question) {
+    const q = (question || "").trim() || "Summarize our District safety posture on screen for Command.";
+    const box = document.getElementById("aiResponseBox");
+    const cfg = loadAiCfg();
+    if (cfg.url && cfg.key) {
+      box.textContent = "Sending live POST request to configured IL5 / GenAI.mil endpoint...";
+      try {
+        const prompt = buildSafetyContextPrompt(q);
+        const isGemini = /generateContent/i.test(cfg.url);
+        const headers = { "Content-Type": "application/json" };
+        let body;
+        if (isGemini) {
+          headers["x-goog-api-key"] = cfg.key;
+          body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
+        } else {
+          headers["Authorization"] = "Bearer " + cfg.key;
+          body = JSON.stringify({ model: cfg.model || "gemini-2.5-pro", messages: [{ role: "system", content: "You are a concise USACE EM 385-1-1 Safety Officer." }, { role: "user", content: prompt }] });
+        }
+        const res = await fetch(cfg.url, { method: "POST", headers, body });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        box.textContent = json?.choices?.[0]?.message?.content || json?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(json, null, 2);
+        showToast("Live GenAI response received!");
+        return;
+      } catch (err) {
+        box.textContent = `Direct API POST could not complete (${err.message}).\n\n` + buildLocalSafetyBrief(q);
+        return;
+      }
+    }
+    box.textContent = buildLocalSafetyBrief(q);
+  }
+
+  function speakText(text) {
+    if (!("speechSynthesis" in window)) { showToast("Voice read-aloud not supported in this browser."); return; }
+    window.speechSynthesis.cancel();
+    const clean = String(text || "").replace(/[*#`_=]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const u = new SpeechSynthesisUtterance(clean);
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
+    showToast("Reading safety briefing aloud...");
+  }
+
+  document.getElementById("btnOpenGenAi").addEventListener("click", () => {
+    hydrateAiInputs();
+    document.getElementById("genAiModal").classList.add("open");
+    if (document.getElementById("aiResponseBox").textContent.startsWith("Click a 1-click")) {
+      runGenAiQuery("Summarize our District safety posture on screen for Command.");
+    }
+  });
+  document.getElementById("btnCloseGenAi").addEventListener("click", () => {
+    window.speechSynthesis?.cancel();
+    document.getElementById("genAiModal").classList.remove("open");
+  });
+  document.querySelectorAll("[data-ai-q]").forEach(c => c.addEventListener("click", () => {
+    document.getElementById("aiQuestionInput").value = c.dataset.aiQ;
+    runGenAiQuery(c.dataset.aiQ);
+  }));
+  document.getElementById("btnAskAi").addEventListener("click", () => runGenAiQuery(document.getElementById("aiQuestionInput").value));
+  document.getElementById("aiQuestionInput").addEventListener("keydown", e => { if (e.key === "Enter") runGenAiQuery(e.target.value); });
+  document.getElementById("btnSpeakAi").addEventListener("click", () => speakText(document.getElementById("aiResponseBox").textContent));
+  document.getElementById("btnStopSpeak").addEventListener("click", () => { window.speechSynthesis?.cancel(); showToast("Voice stopped."); });
+  document.getElementById("btnCopyAiOut").addEventListener("click", () => {
+    navigator.clipboard?.writeText(document.getElementById("aiResponseBox").textContent).then(() => showToast("Copied safety brief!"));
+  });
+  document.getElementById("btnSendGenAiMil").addEventListener("click", () => {
+    const q = document.getElementById("aiQuestionInput").value.trim() || "Summarize our District safety posture on screen for Command.";
+    navigator.clipboard?.writeText(buildSafetyContextPrompt(q)).then(() => {
+      showToast("Safety prompt + screen state copied! Opening GenAI.mil...");
+      window.open("https://genai.mil", "_blank", "noopener");
+    });
+  });
+  document.getElementById("btnSaveAiCfg").addEventListener("click", () => {
+    localStorage.setItem(AI_CFG_KEY, JSON.stringify({
+      url: document.getElementById("aiApiUrl").value.trim(),
+      key: document.getElementById("aiApiKey").value.trim(),
+      model: document.getElementById("aiApiModel").value.trim()
+    }));
+    showToast("Saved local IL5 API config in browser!");
+  });
+  document.getElementById("btnClearAiCfg").addEventListener("click", () => {
+    localStorage.removeItem(AI_CFG_KEY);
+    hydrateAiInputs();
+    showToast("Cleared saved API key.");
   });
 
   // Boot
