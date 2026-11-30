@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JI-FEM — USACE Maintenance Command Overlay (LRP)</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #111216;
+    --card: #18181b;
+    --card-2: #1f2025;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-hi: rgba(255, 255, 255, 0.22);
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --dim: #71717a;
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.16);
+    --blue-border: rgba(59, 130, 246, 0.42);
+    --indigo: #818cf8;
+    --indigo-soft: rgba(99, 102, 241, 0.16);
+    --indigo-border: rgba(129, 140, 248, 0.42);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.16);
+    --amber-border: rgba(245, 158, 11, 0.42);
+    --emerald: #34d399;
+    --emerald-soft: rgba(16, 185, 129, 0.15);
+    --emerald-border: rgba(52, 211, 153, 0.38);
+    --red: #f87171;
+    --red-soft: rgba(239, 68, 68, 0.16);
+    --red-border: rgba(248, 113, 113, 0.45);
+    --sky: #38bdf8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top center, #111827 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0d0e12; }
+  ::-webkit-scrollbar-thumb { background: #2e313a; border-radius: 999px; }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 14px 18px 48px; }
+
+  /* JIDAM-Style Single-Line Command Pulse Strip */
+  .pulse-strip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px; border-radius: 12px;
+    background: rgba(9, 9, 11, 0.88); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums;
+    margin-bottom: 14px;
+  }
+  .pulse-items { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .pulse-btn {
+    background: none; border: none; color: #d4d4d8; font-family: inherit; font-size: inherit;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 0;
+  }
+  .pulse-btn:hover { color: #fff; }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+  .pulse-dot.alert { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Top Command Header */
+  .hero {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 16px 20px; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(24,24,27,0.95) 0%, rgba(17,24,39,0.92) 100%);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    margin-bottom: 14px;
+  }
+  .hero-brand { display: flex; align-items: center; gap: 12px; }
+  .logo-box {
+    width: 42px; height: 42px; border-radius: 11px;
+    background: var(--blue-soft); border: 1px solid var(--blue-border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 800; font-size: 14px; color: #93c5fd;
+    box-shadow: 0 0 18px rgba(59,130,246,0.2);
+  }
+  .hero h1 {
+    margin: 0; font-family: var(--mono); font-size: 1.25rem; font-weight: 800;
+    letter-spacing: 0.04em; color: #fff;
+  }
+  .hero p { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  /* Buttons */
+  .btn {
+    appearance: none; border: 1px solid var(--border-hi); border-radius: 10px;
+    padding: 8px 13px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em;
+    background: var(--card-2); color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--blue-border); color: #fff; background: #272932; }
+  .btn-blue { background: var(--blue-soft); border-color: var(--blue-border); color: #93c5fd; }
+  .btn-blue:hover { background: rgba(59,130,246,0.28); color: #fff; }
+  .btn-amber { background: var(--amber-soft); border-color: var(--amber-border); color: #fcd34d; }
+  .btn-amber:hover { background: rgba(245,158,11,0.28); color: #fff; }
+  .btn-emerald { background: var(--emerald-soft); border-color: var(--emerald-border); color: #6ee7b7; }
+  .btn-emerald:hover { background: rgba(16,185,129,0.28); color: #fff; }
+  .btn-sm { padding: 6px 10px; font-size: 0.74rem; }
+
+  /* JIDAM-Style Sub-Page Navigation Bar */
+  .nav-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px; border-radius: 16px;
+    background: rgba(24, 24, 27, 0.82); border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 14px; border-radius: 11px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.15s ease;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.06); color: #e4e4e7; }
+  .nav-btn.active[data-view="command"] { background: var(--blue-soft); color: #93c5fd; border-color: var(--blue-border); box-shadow: 0 0 16px rgba(59,130,246,0.16); }
+  .nav-btn.active[data-view="shop"] { background: var(--amber-soft); color: #fcd34d; border-color: var(--amber-border); box-shadow: 0 0 16px rgba(245,158,11,0.16); }
+  .nav-btn.active[data-view="manager"] { background: var(--indigo-soft); color: #c7d2fe; border-color: var(--indigo-border); box-shadow: 0 0 16px rgba(99,102,241,0.16); }
+  .nav-btn.active[data-view="coordinator"] { background: var(--emerald-soft); color: #6ee7b7; border-color: var(--emerald-border); box-shadow: 0 0 16px rgba(16,185,129,0.16); }
+  .nav-btn.active[data-view="map"] { background: rgba(14,165,233,0.18); color: #7dd3fc; border-color: rgba(56,189,248,0.45); box-shadow: 0 0 16px rgba(56,189,248,0.16); }
+  .nav-btn.active[data-view="guide"] { background: rgba(56,189,248,0.16); color: #7dd3fc; border-color: rgba(56,189,248,0.42); box-shadow: 0 0 16px rgba(56,189,248,0.15); }
+
+  /* JIDAM-Style Schematic Map Layout */
+  .map-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr); gap: 14px; align-items: start; }
+  @media (max-width: 960px) { .map-layout { grid-template-columns: 1fr; } }
+  .map-stage {
+    background: radial-gradient(circle at 46% 52%, #131c2e 0%, #090c14 75%);
+    border: 1px solid var(--border); border-radius: 14px; padding: 12px; position: relative;
+  }
+  .map-svg { width: 100%; height: auto; display: block; border-radius: 10px; }
+  .map-node { cursor: pointer; transition: opacity 0.15s ease; }
+  .map-node:hover { opacity: 0.9; }
+  .map-legend {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .leg-dia { width: 9px; height: 9px; transform: rotate(45deg); display: inline-block; }
+  .inspector-box {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+  }
+  .chip-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .map-chip {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 10px; border-radius: 999px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    cursor: pointer; text-transform: uppercase;
+  }
+  .map-chip.active { background: var(--blue-soft); border-color: var(--blue-border); color: #93c5fd; }
+
+  /* 3-Step Cascading Scope Bar (Asset Type -> River/Basin -> Specific Facility) */
+  .scope-bar {
+    background: rgba(24, 24, 27, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 15px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .scope-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .scope-step-lbl {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dim);
+    min-width: 112px;
+  }
+  .scope-pill {
+    appearance: none;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 9px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s ease;
+  }
+  .scope-pill:hover { border-color: var(--border-hi); color: #fff; }
+  .scope-pill.active {
+    background: var(--blue-soft);
+    border-color: var(--blue-border);
+    color: #93c5fd;
+    box-shadow: 0 0 12px rgba(59,130,246,0.16);
+  }
+  .scope-pill.active-flood {
+    background: var(--indigo-soft);
+    border-color: var(--indigo-border);
+    color: #c7d2fe;
+    box-shadow: 0 0 12px rgba(99,102,241,0.16);
+  }
+  .scope-pill.active-lock {
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+    color: #6ee7b7;
+    box-shadow: 0 0 12px rgba(16,185,129,0.16);
+  }
+  .scope-summary {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #7dd3fc;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Collapsible JIDAM-Style Page Guide */
+  details.page-guide {
+    background: rgba(59, 130, 246, 0.08);
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 0.84rem;
+    color: #d4d4d8;
+  }
+  details.page-guide summary {
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #93c5fd;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.page-guide summary::-webkit-details-marker { display: none; }
+  details.page-guide[open] summary { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(59,130,246,0.22); }
+  details.page-guide ul { margin: 4px 0 0; padding-left: 18px; }
+  details.page-guide li { margin-bottom: 4px; }
+
+  .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+  .guide-box {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 11px; padding: 14px 15px;
+  }
+  .guide-box h3 { margin: 0 0 6px; font-family: var(--mono); font-size: 0.86rem; color: #93c5fd; text-transform: uppercase; }
+  .guide-box p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+  .nav-pill {
+    font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: 800;
+    background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border);
+  }
+  .nav-pill.ok { background: rgba(255,255,255,0.09); color: #d4d4d8; border-color: transparent; }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* Cards & KPIs */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px 17px; position: relative; overflow: hidden;
+  }
+  .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--blue); }
+  .kpi.red::before { background: #ef4444; }
+  .kpi.amber::before { background: var(--amber); }
+  .kpi.emerald::before { background: var(--emerald); }
+  .kpi-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi-val { font-family: var(--mono); font-size: 1.85rem; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi.red .kpi-val { color: var(--red); }
+  .kpi.amber .kpi-val { color: #fcd34d; }
+  .kpi.emerald .kpi-val { color: var(--emerald); }
+  .kpi-sub { font-size: 0.8rem; color: var(--dim); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; margin-bottom: 16px;
+  }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+  .card h2 {
+    margin: 0; font-family: var(--mono); font-size: 0.96rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.05em; color: #f4f4f5;
+  }
+  .muted { color: var(--muted); font-size: 0.84rem; margin: 3px 0 0; }
+
+  /* Action Bottleneck Items */
+  .action-list { display: flex; flex-direction: column; gap: 9px; }
+  .action-item {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-radius: 11px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .action-item.sev-red { background: rgba(239,68,68,0.09); border-color: var(--red-border); }
+  .action-item.sev-amber { background: rgba(245,158,11,0.09); border-color: var(--amber-border); }
+  .action-item strong { color: #fff; }
+
+  /* Facility Traffic Lights */
+  .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
+  .site-card {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .site-card:hover { border-color: var(--blue-border); transform: translateY(-1px); }
+  .site-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .site-name { font-weight: 800; font-size: 0.96rem; color: #fff; }
+  .light {
+    font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .light-red { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+  .light-amber { background: var(--amber-soft); color: #fcd34d; border: 1px solid var(--amber-border); }
+  .light-green { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+  .site-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 0.75rem; color: var(--muted); }
+  .site-metrics b { display: block; font-family: var(--mono); font-size: 1rem; color: #fff; }
+  .site-reason { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+
+  /* Filters & Inputs */
+  .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  select, input[type="text"], input[type="number"], textarea {
+    background: #111216; color: #f4f4f5; border: 1px solid var(--border-hi);
+    border-radius: 9px; padding: 8px 11px; font-size: 0.88rem; font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--blue); }
+
+  /* Shop Floor Job Cards */
+  .job-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 14px; }
+  .job-card {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 15px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 11px;
+  }
+  .job-card.pri-1 { border-top: 3px solid #ef4444; }
+  .job-card.pri-2 { border-top: 3px solid var(--amber); }
+  .job-card.pri-3 { border-top: 3px solid var(--blue); }
+  .job-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pill {
+    font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    text-transform: uppercase; background: var(--blue-soft); color: #93c5fd; border: 1px solid var(--blue-border);
+  }
+  .pill-red { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+  .pill-amber { background: var(--amber-soft); color: #fcd34d; border-color: var(--amber-border); }
+  .pill-green { background: var(--emerald-soft); color: var(--emerald); border-color: var(--emerald-border); }
+  .pill-gray { background: rgba(255,255,255,0.07); color: #a1a1aa; border-color: var(--border); }
+  .job-title { font-weight: 700; font-size: 0.96rem; color: #fff; margin: 5px 0 3px; }
+  .job-sub { font-size: 0.81rem; color: var(--muted); }
+  code { font-family: var(--mono); color: #93c5fd; font-size: 0.82rem; }
+
+  /* Part-to-Wrench Pizza Tracker */
+  .tracker {
+    background: rgba(9,9,11,0.72); border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px;
+  }
+  .tracker-head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 10.5px; color: #d4d4d8; margin-bottom: 8px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .step {
+    text-align: center; padding: 5px 4px; border-radius: 6px; font-family: var(--mono); font-size: 10px; font-weight: 800;
+    background: rgba(255,255,255,0.06); color: var(--dim);
+  }
+  .step.done { background: rgba(16,185,129,0.28); color: #6ee7b7; border: 1px solid var(--emerald-border); }
+  .step.current { background: rgba(245,158,11,0.28); color: #fcd34d; border: 1px solid var(--amber-border); }
+
+  /* Two Column & Bars */
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  .bar-row { margin-bottom: 11px; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 0.83rem; font-weight: 600; margin-bottom: 4px; color: #e4e4e7; }
+  .bar-track { height: 9px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--blue); border-radius: 999px; }
+  .bar-fill.red { background: #ef4444; }
+  .bar-fill.amber { background: var(--amber); }
+  .bar-fill.green { background: var(--emerald); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; max-height: 380px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  thead th {
+    position: sticky; top: 0; background: #101116; color: #a1a1aa;
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  tbody td { padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #e4e4e7; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.74); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #14151a; border: 1px solid var(--border-hi); border-radius: 16px;
+    max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 20px 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-head h3 { margin: 0; font-family: var(--mono); font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: #fff; }
+  .drop-box {
+    border: 2px dashed var(--border-hi); border-radius: 11px; padding: 15px;
+    background: rgba(255,255,255,0.03); margin-bottom: 12px; text-align: center;
+  }
+  .drop-box.loaded { border-style: solid; border-color: var(--emerald-border); background: var(--emerald-soft); }
+  .map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+  .map-grid label { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .map-grid select { width: 100%; }
+
+  pre.report-out {
+    background: #09090b; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; font-family: var(--mono); font-size: 0.8rem; color: #e4e4e7;
+    white-space: pre-wrap; max-height: 360px; overflow-y: auto; margin: 12px 0;
+  }
+  .setup-step {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 10px; font-size: 0.86rem;
+  }
+  .setup-step strong { color: #93c5fd; font-family: var(--mono); }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: #18181b; color: #6ee7b7;
+    border: 1px solid var(--emerald-border); padding: 10px 16px; border-radius: 10px;
+    font-family: var(--mono); font-size: 0.8rem; font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5); display: none; z-index: 60;
+  }
+  .toast.show { display: block; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- JIDAM-STYLE SINGLE-LINE COMMAND PULSE STRIP -->
+  <div class="pulse-strip">
+    <div class="pulse-items">
+      <button class="pulse-btn" data-jump="command">
+        <span class="pulse-dot" id="pulseDot"></span>
+        <span>OPEN WOs: <strong id="pOpen" style="color:#fff;">0</strong></span>
+      </button>
+      <button class="pulse-btn" data-jump="shop">
+        <span>PRI 1-2 CM: <strong id="pUrgent" style="color:#f87171;">0</strong></span>
+      </button>
+      <button class="pulse-btn" data-jump="manager">
+        <span>OVERDUE PM: <strong id="pOverdue" style="color:#fcd34d;">0</strong></span>
+      </button>
+      <button class="pulse-btn" data-jump="manager">
+        <span>PARTS STALLED: <strong id="pParts" style="color:#c7d2fe;">0</strong></span>
+      </button>
+      <button class="pulse-btn" data-jump="coordinator">
+        <span>HYGIENE: <strong id="pHygiene" style="color:#6ee7b7;">100%</strong></span>
+      </button>
+    </div>
+    <span id="dataBadge" style="color:#a1a1aa; text-transform:uppercase;">LRP DEMO DATA &bull; READ-ONLY OVERLAY</span>
+  </div>
+
+  <!-- HERO HEADER -->
+  <header class="hero">
+    <div class="hero-brand">
+      <div class="logo-box">JI-F</div>
+      <div>
+        <h1>JI-FEM &mdash; MAINTENANCE COMMAND OVERLAY</h1>
+        <p>Pittsburgh District (LRP) &bull; Read-Only Maximo / CEFMS Intelligence &amp; 1-Click Lockmaster Reports</p>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-amber" id="btnOpenReports">&#128203; Lockmaster Reports</button>
+      <button class="btn btn-blue" id="btnOpenData">&#128194; Load FEM / CEFMS CSV</button>
+      <button class="btn btn-sm" id="btnOpenSetup">&#9881;&#65039; 5-Min Auto-Feed</button>
+    </div>
+  </header>
+
+  <!-- 4-LEVEL ROLE NAVIGATION BAR -->
+  <nav class="nav-bar" role="tablist">
+    <div class="nav-tabs">
+      <button class="nav-btn active" data-view="command">
+        <span>Command Briefing</span>
+        <span class="nav-pill" id="badgeCommand">0</span>
+      </button>
+      <button class="nav-btn" data-view="map">
+        <span>&#128506;&#65039; District Map (38)</span>
+        <span class="nav-pill" id="badgeMap">0</span>
+      </button>
+      <button class="nav-btn" data-view="shop">
+        <span>Shop Floor (Wrench)</span>
+        <span class="nav-pill ok" id="badgeShop">0</span>
+      </button>
+      <button class="nav-btn" data-view="manager">
+        <span>Lockmaster / OPM</span>
+        <span class="nav-pill" id="badgeManager">0</span>
+      </button>
+      <button class="nav-btn" data-view="coordinator">
+        <span>FEM Coordinator</span>
+        <span class="nav-pill" id="badgeCoord">0</span>
+      </button>
+      <button class="nav-btn" data-view="guide">
+        <span>&#10067; Guide &amp; Help</span>
+      </button>
+    </div>
+    <span style="font-family:var(--mono); font-size:10.5px; color:#71717a; padding-right:8px;">ZERO-ATO &bull; TEAMS / EDGE</span>
+  </nav>
+
+  <!-- 3-STEP CASCADING SCOPE FILTER (STEP 1: OVERVIEW TYPE -> STEP 2: RIVER/BASIN -> STEP 3: FACILITY) -->
+  <section class="scope-bar" aria-label="Facility Scope Selector">
+    <div class="scope-row">
+      <span class="scope-step-lbl">1. Asset Overview</span>
+      <button class="scope-pill active" data-scope-kind="ALL">All Assets Overview (38)</button>
+      <button class="scope-pill" data-scope-kind="LOCK">All Locks &amp; Dams (22)</button>
+      <button class="scope-pill" data-scope-kind="FLOOD">All Flood Control (16)</button>
+      <span class="scope-summary">
+        <span id="scopeActiveText">Viewing: All 38 LRP Assets</span>
+        <button class="btn btn-sm hidden" id="btnResetScope">Reset</button>
+      </span>
+    </div>
+    <div class="scope-row">
+      <span class="scope-step-lbl">2. River / Basin</span>
+      <div id="scopeBasinBar" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+    </div>
+    <div class="scope-row">
+      <span class="scope-step-lbl">3. Facility</span>
+      <select id="scopeFacilitySelect" style="min-width:280px; max-width:420px; flex:1;"></select>
+    </div>
+  </section>
+
+  <!-- VIEW 1: COMMAND BRIEFING -->
+  <section id="view-command" class="view-panel active">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: Command Briefing (Zero Maximo Jargon)</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>Who this is for:</strong> Operations Chiefs, Deputy Commanders, Budget Analysts, and anyone who needs fast answers without speaking IBM Maximo.</li>
+        <li><strong>What it shows:</strong> Facility traffic lights (Red/Amber/Green), the top bottlenecks stalling work right now, and repeat-breakdown ("Bad Actor") equipment to justify rehab funding.</li>
+        <li><strong>What to click:</strong> Click any Lock/Dam card to jump straight into its open work orders, or click <strong>Copy Command Brief</strong> for a ready-to-paste leadership summary.</li>
+      </ul>
+    </details>
+    <div class="kpi-grid" id="cmdKpis"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Top Bottlenecks Requiring Command Attention</h2>
+          <p class="muted">Translated from Maximo codes into plain English &mdash; ranked by operational risk.</p>
+        </div>
+        <button class="btn btn-emerald btn-sm" id="btnQuickBriefCopy">Copy Command Brief</button>
+      </div>
+      <div class="action-list" id="cmdBottlenecks"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>LRP Facility Readiness Traffic Lights (Click Any Lock/Dam)</h2>
+          <p class="muted">Red = Urgent breakdown or overdue critical PM &bull; Amber = Stalled parts/approvals &bull; Green = Healthy.</p>
+        </div>
+      </div>
+      <div class="site-grid" id="cmdSiteGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Repeat-Offender ("Bad Actor") Equipment &mdash; Rehab Justification</h2>
+          <p class="muted">Single assets with repeated unscheduled breakdowns (CM) + tracked cost.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="badActorTable">
+          <thead>
+            <tr>
+              <th>Facility</th>
+              <th>Asset ID</th>
+              <th>Equipment Description</th>
+              <th>Breakdowns</th>
+              <th>Open Now</th>
+              <th>Tracked Cost</th>
+              <th>Command Signal</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 1B: JIDAM-STYLE DISTRICT SCHEMATIC MAP (ALL 38 LRP FACILITIES) -->
+  <section id="view-map" class="view-panel">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: Pittsburgh District (LRP) Maintenance Map &mdash; All 38 Facilities</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>What it shows:</strong> Every single LRP facility &mdash; all <strong>22 Navigation Locks &amp; Dams</strong> (circles) and all <strong>16 Flood-Control Reservoirs</strong> (diamonds) &mdash; colored live Red / Amber / Green from your FEM data.</li>
+        <li><strong>Why it's useful:</strong> Facilities with 0 open breakdowns show Green so Command sees the <em>entire</em> District footprint in 2 seconds. Works 100% offline with zero external map tiles.</li>
+        <li><strong>What to click:</strong> Click any dot or diamond on the map to inspect its work orders, jump to its Shop Floor queue, or generate its Lockmaster SITREP.</li>
+      </ul>
+    </details>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>LRP Three Rivers &amp; 16 Flood-Control Maintenance Map</h2>
+          <p class="muted">Synced with the 3-step Asset / River / Facility selector above. Click any Lock &amp; Dam (circle) or Flood-Control Dam (diamond) to inspect.</p>
+        </div>
+        <button class="map-chip" id="btnMapIssuesToggle">Show Issues Only (Red/Amber)</button>
+      </div>
+
+      <div class="map-layout">
+        <div class="map-stage">
+          <svg id="lrpMapSvg" class="map-svg" viewBox="0 0 920 620" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="map-legend">
+            <span class="leg-item"><span class="leg-dot" style="background:#ef4444; box-shadow:0 0 8px #ef4444;"></span>Attention (Urgent CM / Overdue PM)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#f59e0b;"></span>Watch (Stalled Parts / Approval)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#34d399;"></span>Healthy / All Clear</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#93c5fd;"></span>Circle = Nav Lock &amp; Dam (22)</span>
+            <span class="leg-item"><span class="leg-dia" style="background:#a5b4fc;"></span>Diamond = Flood-Control Dam (16)</span>
+          </div>
+        </div>
+
+        <div class="inspector-box" id="mapInspector">
+          <div style="font-family:var(--mono); font-size:11px; color:#7dd3fc; text-transform:uppercase; margin-bottom:6px;">Facility Inspector</div>
+          <p class="muted">Click any Lock &amp; Dam or Flood-Control Reservoir on the map to inspect its open work orders, Part-to-Wrench status, and generate its report.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: SHOP FLOOR -->
+  <section id="view-shop" class="view-panel">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: Shop Floor (Guy Turning the Wrenches)</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>Who this is for:</strong> Mechanics, Electricians, Structural crews, and Lock Operators.</li>
+        <li><strong>What it shows:</strong> Only your lock's open jobs in plain English, plus a 4-step <strong>Part-to-Wrench Tracker</strong> showing whether CEFMS funded, ordered, or received your parts.</li>
+        <li><strong>What to click:</strong> Pick your Lock/Dam and Craft at the top. When you finish a repair, tap <strong>Log 10-Sec Update</strong> to copy a clean note straight into Teams for your FEM Coordinator.</li>
+      </ul>
+    </details>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Shop Floor Queue &mdash; Plain English, Zero Maximo Clutter</h2>
+          <p class="muted">Filter to your lock/dam and craft. Every Waiting-on-Parts ticket shows live CEFMS funding &amp; order status.</p>
+        </div>
+      </div>
+      <div class="filter-row">
+        <select id="shopCraftFilter"></select>
+        <select id="shopStatusFilter">
+          <option value="OPEN">All Open Work</option>
+          <option value="PARTS">Waiting on Parts Only</option>
+          <option value="URGENT">Emergency / High Priority Only</option>
+          <option value="ALL">Include Completed</option>
+        </select>
+        <input type="text" id="shopSearch" placeholder="Search asset, miter gate, pump, WO#..." style="flex:1; min-width:200px;">
+      </div>
+      <div class="job-grid" id="shopJobGrid"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: LOCKMASTER / OPM -->
+  <section id="view-manager" class="view-panel">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: Lockmaster &amp; OPM Management View</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>Who this is for:</strong> Lockmasters, Assistant Lockmasters, Maintenance Supervisors, and Operations Project Managers (OPMs).</li>
+        <li><strong>What it shows:</strong> Jobs stuck waiting for supervisor approval (&gt;7 days), jobs stuck waiting on parts/CEFMS (&gt;14 days), Planned (PM) vs. Firefighting (CM) health, and trade backlog.</li>
+        <li><strong>What to click:</strong> Use <strong>Lockmaster Reports</strong> (top header) to generate your Weekly Lockmaster SITREP or Parts Escalation email in 2 clicks.</li>
+      </ul>
+    </details>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Stuck Waiting Approval (&gt; 7 Days)</h2>
+            <p class="muted">Tickets rotting in WAPPR that need a supervisor click.</p>
+          </div>
+        </div>
+        <div class="action-list" id="mgrStuckAppr"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Stuck Waiting Parts / CEFMS (&gt; 14 Days)</h2>
+            <p class="muted">Tickets stalled in WMATL &mdash; escalate PR&amp;C or vendor delivery.</p>
+          </div>
+        </div>
+        <div class="action-list" id="mgrStuckParts"></div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Planned vs. Firefighting Ratio (PM / CM)</h2>
+            <p class="muted">Target &ge; 65% Planned PM. Below 50% signals reactive breakdown mode.</p>
+          </div>
+        </div>
+        <div id="mgrRatioBars"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Open Backlog by Craft</h2>
+            <p class="muted">Identify overloaded trades across the District.</p>
+          </div>
+        </div>
+        <div id="mgrCraftBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: FEM COORDINATOR -->
+  <section id="view-coordinator" class="view-panel">
+    <details class="page-guide">
+      <summary><span>&#8505;&#65039; Page Guide: FEM Coordinator Audit &amp; Hygiene View</span><span>Click to expand &#9662;</span></summary>
+      <ul>
+        <li><strong>Who this is for:</strong> District FEM Coordinators and Reliability Asset Managers (RAMs) prepping for quarterly MSC/HQ reviews.</li>
+        <li><strong>What it shows:</strong> A 0–100% Data Hygiene Score that automatically flags Zombie <code>COMP</code> tickets (&gt;30d not closed), Ghost <code>INPRG</code> tickets (&gt;60d stale), and missing Asset/Priority/CEFMS OWI codes.</li>
+        <li><strong>What to click:</strong> Filter by issue type and click <strong>Export Cleanup CSV</strong> to hand each Lockmaster a clean 5-row fix list.</li>
+      </ul>
+    </details>
+    <div class="kpi-grid" id="coordKpis"></div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>FEM Audit &amp; Data Hygiene Fix List</h2>
+          <p class="muted">Catches Zombie COMP tickets, Ghost INPRG jobs, and missing CEFMS charge codes before MSC/RAM reviews.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="coordIssueFilter">
+            <option value="ALL">All Hygiene Issues</option>
+            <option value="ZOMBIE_COMP">Zombie COMP not CLOSE (&gt;30d)</option>
+            <option value="GHOST_INPRG">Ghost INPRG (&gt;60d stale)</option>
+            <option value="MISSING_FIELDS">Missing Asset / Priority / OWI</option>
+          </select>
+          <button class="btn btn-emerald btn-sm" id="btnExportFixList">Export Cleanup CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="coordTable">
+          <thead>
+            <tr>
+              <th>Issue Found</th>
+              <th>WO #</th>
+              <th>Facility</th>
+              <th>Status</th>
+              <th>Age</th>
+              <th>Required Action</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: HOW IT WORKS / PLAIN-ENGLISH GUIDE -->
+  <section id="view-guide" class="view-panel">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>What JI-FEM Does &amp; Why It Exists (Plain English)</h2>
+          <p class="muted">A fast, read-only visual overlay for USACE FEM (IBM Maximo) and CEFMS — built for every level of the Pittsburgh District.</p>
+        </div>
+      </div>
+      <p style="font-size:0.88rem; color:#d4d4d8; margin-top:0;">
+        Raw FEM (Maximo) was built for federal asset accounting, not for running locks, dams, and maintenance shops. <strong>JI-FEM</strong> reads your standard FEM CSV export (and optional CEFMS PR&amp;C export) inside your browser and turns it into <strong>4 instant, role-specific views</strong> + <strong>1-click Lockmaster reports</strong>.
+      </p>
+      <div class="action-item" style="background:var(--emerald-soft); border-color:var(--emerald-border); margin-top:10px;">
+        <div><strong>100% Read-Only &amp; Private Guarantee:</strong> JI-FEM never writes to Maximo, never modifies your original CSV files, and never accesses anyone's personal email. It only reads the CSV you drop in (or the shared <code>fem_latest.csv</code> inside your Teams folder).</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Which Page Should I Use?</h2>
+      <div class="guide-grid">
+        <div class="guide-box">
+          <h3>1. Command Briefing</h3>
+          <p><strong>For Leadership &amp; Non-Maximo Users:</strong> Plain-English traffic lights for every lock/dam, top bottlenecks stalling work, and repeat-breakdown equipment to justify rehab funding.</p>
+        </div>
+        <div class="guide-box">
+          <h3>2. Shop Floor (Wrench)</h3>
+          <p><strong>For Mechanics &amp; Lock Crews:</strong> Clean cards for your lock and trade, live 4-step <em>Part-to-Wrench</em> CEFMS status, and a 10-second update copier so you don't have to fight Maximo screens.</p>
+        </div>
+        <div class="guide-box">
+          <h3>3. Lockmaster / OPM</h3>
+          <p><strong>For Middle Managers:</strong> Spots tickets stuck in Approval (&gt;7d) or Parts (&gt;14d), tracks Planned vs. Firefighting ratios, and generates Weekly Lockmaster SITREPs in 2 clicks.</p>
+        </div>
+        <div class="guide-box">
+          <h3>4. FEM Coordinator</h3>
+          <p><strong>For Data Hygiene &amp; Audits:</strong> Automatically catches Zombie <code>COMP</code> tickets, Ghost <code>INPRG</code> jobs, and missing CEFMS charge codes — exports a clean fix list CSV in 1 click.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Maximo-to-Plain-English Cheat Sheet</h2>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table>
+          <thead>
+            <tr><th>Maximo Code</th><th>Plain English Meaning</th><th>Why It Matters</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>PM</code></td><td>Planned Preventive Maintenance</td><td>Scheduled inspections/service that prevent breakdowns. Healthy shops stay &ge; 65% PM.</td></tr>
+            <tr><td><code>CM</code></td><td>Corrective Maintenance (Breakdown)</td><td>Unscheduled repair after something broke or degraded. Priority 1–2 CM = urgent risk.</td></tr>
+            <tr><td><code>WAPPR</code></td><td>Waiting on Approval</td><td>Crew cannot start until a supervisor clicks Approve. Flagged here if stuck &gt; 7 days.</td></tr>
+            <tr><td><code>WMATL</code></td><td>Waiting on Parts / Material</td><td>Job is paused waiting on parts or CEFMS funding. Flagged here if stuck &gt; 14 days.</td></tr>
+            <tr><td><code>INPRG</code></td><td>In Progress (Work Underway)</td><td>Active work. Flagged as a "Ghost" ticket if sitting untouched &gt; 60 days.</td></tr>
+            <tr><td><code>COMP</code></td><td>Completed in Field (Not Closed)</td><td>Work is done, but still needs final <code>CLOSE</code> so CEFMS obligations clear cleanly.</td></tr>
+            <tr><td><code>OWI</code></td><td>CEFMS Ordering Work Item</td><td>Financial charge code linking maintenance labor/parts to the right O&amp;M bucket.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- =========================================================
+     MODAL 1: 1-CLICK COMBINED DOCUMENT & LOCKMASTER REPORTS
+     ========================================================= -->
+<div class="modal-backdrop" id="reportsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>1-Click Command Packet &amp; Lockmaster Reports</h3>
+      <button class="btn btn-sm" id="btnCloseReports">Close</button>
+    </div>
+    <p class="muted" style="margin-bottom:12px;">
+      Generates a single combined briefing packet (or individual report) for your current scope — export as a formatted <strong>Official PDF</strong>, editable <strong>Microsoft Word (.doc)</strong>, or plain text.
+    </p>
+    <div class="filter-row">
+      <select id="repType" style="flex:1; min-width:260px;">
+        <option value="COMBINED_PACKET">&#9733; FULL COMBINED BRIEFING PACKET (Everything Combined)</option>
+        <option value="LOCKMASTER_WEEKLY">Weekly Lockmaster Maintenance SITREP</option>
+        <option value="PARTS_ESCALATION">Parts / CEFMS PR&amp;C Escalation List</option>
+        <option value="AUDIT_CLEANUP">FEM Audit &amp; Zombie Ticket Cleanup Report</option>
+        <option value="BAD_ACTORS">Command Rehab / "Bad Actor" Equipment Brief</option>
+      </select>
+      <span id="repScopeBadge" class="pill" style="padding:7px 11px;">Scope: All 38 Assets</span>
+    </div>
+    <pre class="report-out" id="reportPreview"></pre>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+      <button class="btn btn-amber btn-sm" id="btnPrintPdf">&#128424;&#65039; Print / Save Official PDF</button>
+      <button class="btn btn-blue btn-sm" id="btnDownloadWord">&#128196; Download Word (.doc)</button>
+      <button class="btn btn-sm" id="btnDownloadReportTxt">Download .TXT</button>
+      <button class="btn btn-emerald btn-sm" id="btnCopyReport">Copy Text</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     MODAL 2: LOAD FEM / CEFMS CSVs + COLUMN MAPPER
+     ========================================================= -->
+<div class="modal-backdrop" id="dataModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Load Real FEM &amp; CEFMS CSVs (100% Read-Only &amp; Local)</h3>
+      <button class="btn btn-sm" id="btnCloseData">Close</button>
+    </div>
+    <p class="muted" style="margin-bottom:12px;">
+      Original files are never altered or uploaded. Drop your FEM Work Order export (+ optional CEFMS PR&amp;C export) below.
+    </p>
+    <div class="drop-box" id="femDropBox">
+      <strong>1. FEM / Maximo Work Order Export (.csv)</strong><br>
+      <span class="muted" id="femFileLabel">Required for live data</span><br>
+      <input type="file" id="femFileInput" accept=".csv,.tsv,.txt" style="margin-top:8px;">
+    </div>
+    <div class="drop-box" id="cefmsDropBox">
+      <strong>2. Optional: CEFMS PR&amp;C Export (.csv)</strong><br>
+      <span class="muted" id="cefmsFileLabel">Auto-matches WO# inside PR&amp;C text for Part-to-Wrench tracker</span><br>
+      <input type="file" id="cefmsFileInput" accept=".csv,.tsv,.txt" style="margin-top:8px;">
+    </div>
+    <div id="mapperSection" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+      <strong style="font-family:var(--mono); font-size:12px; color:#93c5fd;">COLUMN AUTO-MAPPER (ADJUST ONLY IF NEEDED):</strong>
+      <div class="map-grid" id="femMapperGrid"></div>
+      <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+        <button class="btn btn-blue" id="btnApplyData">Apply Live Data</button>
+      </div>
+    </div>
+    <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <span class="muted" style="font-size:0.78rem;">In Teams SharePoint, auto-loads <code>./fem_latest.csv</code> &amp; <code>./cefms_latest.csv</code>.</span>
+      <button class="btn btn-sm" id="btnRestoreDemo">Reset to LRP Demo</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     MODAL 3: 5-MINUTE AUTO-FEED SETUP GUIDE (MAXIMO -> TEAMS)
+     ========================================================= -->
+<div class="modal-backdrop" id="setupModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>5-Minute Hands-Free Auto-Refresh Setup (Zero Scraping)</h3>
+      <button class="btn btn-sm" id="btnCloseSetup">Close</button>
+    </div>
+    <p class="muted" style="margin-bottom:12px;">
+      No bots or fragile web scraping needed. IBM Maximo (USACE FEM) has scheduled email reports built right in:
+    </p>
+    <div class="setup-step">
+      <strong>STEP 1 &mdash; SCHEDULE FEM REPORT (2 MIN, DO ONCE):</strong><br>
+      In FEM (Maximo) &rarr; <em>Work Order Tracking</em> &rarr; open your LRP open/recent work order list &rarr; click <em>Run Reports &rarr; Schedule</em> &rarr; set <strong>Daily at 06:00</strong>, Format: <strong>CSV</strong>, Email to a <strong>shared Operations mailbox</strong> or your <strong>Teams Channel's built-in email address</strong> (in Teams, click <code>...</code> next to the channel &rarr; <em>Get email address</em>) so it keeps running even when someone is on leave.
+    </div>
+    <div class="setup-step">
+      <strong>STEP 2 &mdash; POWER AUTOMATE RULE IN TEAMS (3 MIN, DO ONCE):</strong><br>
+      Open <em>Power Automate</em> (M365 IL5) &rarr; use the built-in template: <em>"When a new email arrives with attachment"</em> (Filter Subject: FEM Report) &rarr; Action: <em>SharePoint: Create File</em> inside your Operations Teams channel's <code>Files</code> folder &rarr; Name it <code>fem_latest.csv</code> (Overwrite = Yes).
+    </div>
+    <div class="setup-step">
+      <strong>STEP 3 &mdash; PIN JI-FEM IN TEAMS &amp; WALK AWAY:</strong><br>
+      Rename <code>ji_fem.html</code> to <code>ji_fem.aspx</code> and upload it to that exact same Teams <code>Files</code> folder. Every morning at 06:00 the CSV refreshes automatically, and every time a Mechanic, Lockmaster, or Chief opens the tab, <strong>JI-FEM</strong> loads the fresh data automatically.
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     MODAL 4: 10-SECOND FIELD UPDATE COPIER
+     ========================================================= -->
+<div class="modal-backdrop" id="updateModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h3>10-Second Shop Floor Update (Copy for Teams / FEM)</h3>
+      <button class="btn btn-sm" id="btnCloseUpdate">Close</button>
+    </div>
+    <p class="muted" id="updWoLabel" style="margin-bottom:12px;"></p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div>
+        <label style="display:block; font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:4px;">NEW STATUS</label>
+        <select id="updStatus" style="width:100%;">
+          <option value="Work Completed (Ready for COMP)">Work Completed (Ready to mark COMP)</option>
+          <option value="Still In Progress (INPRG)">Still In Progress (INPRG)</option>
+          <option value="Blocked — Waiting on Parts (WMATL)">Blocked — Waiting on Parts (WMATL)</option>
+          <option value="Needs Lockout / Outage Window">Needs Lockout / Outage Window</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block; font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:4px;">LABOR HOURS SPENT</label>
+        <input type="number" id="updHours" min="0" step="0.5" value="2" style="width:100%;">
+      </div>
+      <div>
+        <label style="display:block; font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:4px;">WHAT DID YOU DO / FIND?</label>
+        <textarea id="updNotes" rows="3" placeholder="Replaced hydraulic cylinder seal, pressure-tested OK, gate returned to service." style="width:100%;"></textarea>
+      </div>
+      <button class="btn btn-emerald" id="btnCopyFieldUpdate">Copy Clean Update for Teams / FEM Coordinator</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STATUS_PLAIN = {
+    WAPPR: { label: "Waiting on Approval", tone: "amber" },
+    APPR:  { label: "Approved — Ready", tone: "blue" },
+    WMATL: { label: "Waiting on Parts", tone: "amber" },
+    WMAT:  { label: "Waiting on Parts", tone: "amber" },
+    INPRG: { label: "Work Underway", tone: "blue" },
+    COMP:  { label: "Field Done (Needs Close)", tone: "green" },
+    CLOSE: { label: "Closed", tone: "gray" },
+    CAN:   { label: "Cancelled", tone: "gray" }
+  };
+
+  function statusInfo(code) {
+    const up = String(code || "").trim().toUpperCase();
+    return STATUS_PLAIN[up] || { label: up || "Unknown", tone: "gray" };
+  }
+  function isClosedStatus(code) {
+    const up = String(code || "").trim().toUpperCase();
+    return up === "COMP" || up === "CLOSE" || up === "CAN";
+  }
+  function fmtMoney(n) {
+    const num = Number(n) || 0;
+    return num > 0 ? "$" + Math.round(num).toLocaleString() : "—";
+  }
+  function daysSince(d) {
+    if (!d) return 0;
+    const t = Date.parse(d);
+    return isNaN(t) ? 0 : Math.max(0, Math.round((Date.now() - t) / 86400000));
+  }
+  function isPastDue(d) {
+    if (!d) return false;
+    const t = Date.parse(d);
+    return !isNaN(t) && t < Date.now();
+  }
+  function esc(str) {
+    return String(str === null || str === undefined ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function parseCSV(rawText) {
+    const text = rawText.replace(/^\uFEFF/, "");
+    const first = text.split(/\r?\n/)[0] || "";
+    const delim = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? "\t" : ",";
+    const rows = []; let row = []; let field = ""; let inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], nx = text[i + 1];
+      if (inQ) {
+        if (ch === '"' && nx === '"') { field += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else field += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === delim) { row.push(field.trim()); field = ""; }
+        else if (ch === "\r" && nx === "\n") { row.push(field.trim()); rows.push(row); row = []; field = ""; i++; }
+        else if (ch === "\n" || ch === "\r") { row.push(field.trim()); rows.push(row); row = []; field = ""; }
+        else field += ch;
+      }
+    }
+    if (field.length || row.length) { row.push(field.trim()); rows.push(row); }
+    const clean = rows.filter(r => r.some(c => c !== ""));
+    if (clean.length < 2) return { headers: clean[0] || [], data: [] };
+    const headers = clean[0].map((h, i) => h || ("Col_" + (i + 1)));
+    const data = clean.slice(1).map(r => {
+      const o = {};
+      headers.forEach((h, i) => o[h] = r[i] !== undefined ? r[i] : "");
+      return o;
+    });
+    return { headers, data };
+  }
+
+  function downloadText(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadCSV(filename, headers, rows) {
+    const escCsv = v => {
+      const s = v === null || v === undefined ? "" : String(v);
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    const csv = "\uFEFF" + [headers.map(escCsv).join(","), ...rows.map(r => headers.map(h => escCsv(r[h])).join(","))].join("\r\n");
+    downloadText(filename, csv, "text/csv;charset=utf-8;");
+  }
+
+  function daysAgoISO(n) {
+    return new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  }
+
+  // =========================================================================
+  // HARDCODED PITTSBURGH DISTRICT (LRP) MASTER REGISTRY:
+  // ALL 22 NAVIGATION LOCKS & DAMS + ALL 16 FLOOD-CONTROL RESERVOIRS (38 TOTAL)
+  // =========================================================================
+  const LRP_FACILITIES = [
+    // OHIO RIVER LOCKS & DAMS (6)
+    { id: "emsworth", name: "Emsworth L&D", short: "Emsworth", kind: "LOCK", basin: "OHIO", subtype: "Gated Lock & Dam (RM 6.2)", x: 372, y: 318, aliases: ["emsworth", "emx", "ems"] },
+    { id: "dashields", name: "Dashields L&D", short: "Dashields", kind: "LOCK", basin: "OHIO", subtype: "Fixed-Crest Lock & Dam (RM 13.3)", x: 325, y: 300, aliases: ["dashields", "dsh"] },
+    { id: "montgomery", name: "Montgomery L&D", short: "Montgomery", kind: "LOCK", basin: "OHIO", subtype: "Gated Lock & Dam (RM 31.7)", x: 258, y: 274, aliases: ["montgomery", "mgy", "mtg"] },
+    { id: "newcumberland", name: "New Cumberland L&D", short: "New Cumb.", kind: "LOCK", basin: "OHIO", subtype: "Gated Lock & Dam (RM 54.4)", x: 205, y: 318, aliases: ["new cumberland", "cumberland", "ncu"] },
+    { id: "pikeisland", name: "Pike Island L&D", short: "Pike Island", kind: "LOCK", basin: "OHIO", subtype: "Gated Lock & Dam (RM 84.2)", x: 184, y: 388, aliases: ["pike island", "pike"] },
+    { id: "hannibal", name: "Hannibal L&D", short: "Hannibal", kind: "LOCK", basin: "OHIO", subtype: "Gated Lock & Dam (RM 126.4)", x: 162, y: 468, aliases: ["hannibal", "hano"] },
+
+    // MONONGAHELA RIVER LOCKS & DAMS (8)
+    { id: "braddock", name: "Monongahela L&D 2 (Braddock)", short: "Mon 2 (Braddock)", kind: "LOCK", basin: "MONONGAHELA", subtype: "Gated Lock & Dam (RM 11.2)", x: 468, y: 378, aliases: ["braddock", "mon 2", "monongahela 2", "monongahela l&d 2", "l&d 2 braddock"] },
+    { id: "murtha", name: "Monongahela L&D 4 (Charleroi / Murtha)", short: "Mon 4 (Charleroi)", kind: "LOCK", basin: "MONONGAHELA", subtype: "Gated Lock & Dam (RM 41.5)", x: 464, y: 422, aliases: ["charleroi", "murtha", "mon 4", "monongahela 4", "monongahela l&d 4", "mn4"] },
+    { id: "maxwell", name: "Maxwell L&D", short: "Maxwell", kind: "LOCK", basin: "MONONGAHELA", subtype: "Gated Lock & Dam (RM 61.2)", x: 454, y: 462, aliases: ["maxwell"] },
+    { id: "grays", name: "Grays Landing L&D", short: "Grays Landing", kind: "LOCK", basin: "MONONGAHELA", subtype: "Fixed-Crest Lock & Dam (RM 82.0)", x: 446, y: 498, aliases: ["grays landing", "grays", "gyl"] },
+    { id: "pointmarion", name: "Point Marion L&D", short: "Point Marion", kind: "LOCK", basin: "MONONGAHELA", subtype: "Gated Lock & Dam (RM 90.8)", x: 438, y: 528, aliases: ["point marion", "pt marion", "marion"] },
+    { id: "morgantown", name: "Morgantown L&D", short: "Morgantown", kind: "LOCK", basin: "MONONGAHELA", subtype: "Gated Lock & Dam (RM 102.0)", x: 428, y: 556, aliases: ["morgantown"] },
+    { id: "hildebrand", name: "Hildebrand L&D", short: "Hildebrand", kind: "LOCK", basin: "MONONGAHELA", subtype: "Gated Lock & Dam (RM 108.0)", x: 418, y: 580, aliases: ["hildebrand"] },
+    { id: "opekiska", name: "Opekiska L&D", short: "Opekiska", kind: "LOCK", basin: "MONONGAHELA", subtype: "Gated Lock & Dam (RM 115.4)", x: 404, y: 602, aliases: ["opekiska"] },
+
+    // ALLEGHENY RIVER LOCKS & DAMS (8)
+    { id: "ar2", name: "Allegheny L&D 2", short: "Allegheny 2", kind: "LOCK", basin: "ALLEGHENY", subtype: "Fixed-Crest Lock & Dam (RM 6.7)", x: 470, y: 312, aliases: ["allegheny 2", "allegheny l&d 2", "ar2", "al2"] },
+    { id: "ar3", name: "C.W. Bill Young L&D (Allegheny 3)", short: "Allegheny 3", kind: "LOCK", basin: "ALLEGHENY", subtype: "Fixed-Crest Lock & Dam (RM 14.5)", x: 506, y: 290, aliases: ["allegheny 3", "allegheny l&d 3", "bill young", "ar3", "al3"] },
+    { id: "ar4", name: "Allegheny L&D 4", short: "Allegheny 4", kind: "LOCK", basin: "ALLEGHENY", subtype: "Fixed-Crest Lock & Dam (RM 24.2)", x: 540, y: 266, aliases: ["allegheny 4", "allegheny l&d 4", "ar4", "al4"] },
+    { id: "ar5", name: "Allegheny L&D 5", short: "Allegheny 5", kind: "LOCK", basin: "ALLEGHENY", subtype: "Fixed-Crest Lock & Dam (RM 30.4)", x: 570, y: 242, aliases: ["allegheny 5", "allegheny l&d 5", "ar5", "al5"] },
+    { id: "ar6", name: "Allegheny L&D 6", short: "Allegheny 6", kind: "LOCK", basin: "ALLEGHENY", subtype: "Fixed-Crest Lock & Dam (RM 36.3)", x: 598, y: 216, aliases: ["allegheny 6", "allegheny l&d 6", "ar6", "al6"] },
+    { id: "ar7", name: "Allegheny L&D 7", short: "Allegheny 7", kind: "LOCK", basin: "ALLEGHENY", subtype: "Fixed-Crest Lock & Dam (RM 45.7)", x: 626, y: 186, aliases: ["allegheny 7", "allegheny l&d 7", "ar7", "al7"] },
+    { id: "ar8", name: "Allegheny L&D 8", short: "Allegheny 8", kind: "LOCK", basin: "ALLEGHENY", subtype: "Fixed-Crest Lock & Dam (RM 52.6)", x: 650, y: 156, aliases: ["allegheny 8", "allegheny l&d 8", "ar8", "al8"] },
+    { id: "ar9", name: "Allegheny L&D 9", short: "Allegheny 9", kind: "LOCK", basin: "ALLEGHENY", subtype: "Fixed-Crest Lock & Dam (RM 62.2)", x: 676, y: 124, aliases: ["allegheny 9", "allegheny l&d 9", "ar9", "al9"] },
+
+    // FLOOD-CONTROL RESERVOIRS — ALLEGHENY BASIN (9)
+    { id: "Kinzua", name: "Kinzua Dam (Allegheny Reservoir)", short: "Kinzua Dam", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 762, y: 42, aliases: ["kinzua", "allegheny reservoir", "knz"] },
+    { id: "Tionesta", name: "Tionesta Lake", short: "Tionesta", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 710, y: 74, aliases: ["tionesta"] },
+    { id: "EastBranch", name: "East Branch Clarion Lake", short: "East Branch", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 816, y: 92, aliases: ["east branch", "clarion"] },
+    { id: "UnionCity", name: "Union City Dam", short: "Union City", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 604, y: 40, aliases: ["union city"] },
+    { id: "Woodcock", name: "Woodcock Creek Lake", short: "Woodcock", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 544, y: 68, aliases: ["woodcock"] },
+    { id: "Mahoning", name: "Mahoning Creek Lake", short: "Mahoning", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 760, y: 146, aliases: ["mahoning"] },
+    { id: "CrookedCreek", name: "Crooked Creek Lake", short: "Crooked Creek", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 756, y: 192, aliases: ["crooked creek"] },
+    { id: "Conemaugh", name: "Conemaugh River Lake", short: "Conemaugh", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 794, y: 242, aliases: ["conemaugh"] },
+    { id: "Loyalhanna", name: "Loyalhanna Lake", short: "Loyalhanna", kind: "FLOOD", basin: "ALLEGHENY", subtype: "Flood-Control Dam (PA)", x: 738, y: 280, aliases: ["loyalhanna"] },
+
+    // FLOOD-CONTROL RESERVOIRS — MONONGAHELA BASIN (3)
+    { id: "Youghiogheny", name: "Youghiogheny River Lake", short: "Youghiogheny", kind: "FLOOD", basin: "MONONGAHELA", subtype: "Flood-Control Dam (PA)", x: 632, y: 468, aliases: ["youghiogheny", "yough"] },
+    { id: "Tygart", name: "Tygart Lake", short: "Tygart", kind: "FLOOD", basin: "MONONGAHELA", subtype: "Flood-Control Dam (WV)", x: 524, y: 586, aliases: ["tygart"] },
+    { id: "StonewallJackson", name: "Stonewall Jackson Lake", short: "Stonewall Jackson", kind: "FLOOD", basin: "MONONGAHELA", subtype: "Flood-Control Dam (WV)", x: 326, y: 594, aliases: ["stonewall", "stonewall jackson"] },
+
+    // FLOOD-CONTROL RESERVOIRS — BEAVER / OHIO BASIN (4)
+    { id: "Shenango", name: "Shenango River Lake", short: "Shenango", kind: "FLOOD", basin: "BEAVER_OHIO", subtype: "Flood-Control Dam (PA)", x: 232, y: 126, aliases: ["shenango"] },
+    { id: "Mosquito", name: "Mosquito Creek Lake", short: "Mosquito", kind: "FLOOD", basin: "BEAVER_OHIO", subtype: "Flood-Control Dam (OH)", x: 150, y: 138, aliases: ["mosquito"] },
+    { id: "MJKirwan", name: "Michael J. Kirwan Reservoir", short: "M.J. Kirwan", kind: "FLOOD", basin: "BEAVER_OHIO", subtype: "Flood-Control Dam (OH)", x: 102, y: 196, aliases: ["kirwan", "mj kirwan", "michael j kirwan"] },
+    { id: "Berlin", name: "Berlin Lake", short: "Berlin Lake", kind: "FLOOD", basin: "BEAVER_OHIO", subtype: "Flood-Control Dam (OH)", x: 162, y: 228, aliases: ["berlin"] }
+  ];
+
+  function resolveFacility(rawSiteName) {
+    const s = String(rawSiteName || "").trim().toLowerCase();
+    if (!s) return null;
+    for (const f of LRP_FACILITIES) {
+      if (f.name.toLowerCase() === s || f.short.toLowerCase() === s || f.id.toLowerCase() === s) return f;
+      if (f.aliases.some(a => s.includes(a))) return f;
+    }
+    return null;
+  }
+
+  function buildDemoData() {
+    const fem = [
+      { woNum: "WO-204118", site: "Emsworth L&D", desc: "Replace leaking hydraulic cylinder seal on Landwall Miter Gate #2", workType: "CM", priority: 1, status: "WMATL", assetNum: "EMS-MG-02", assetDesc: "Landwall Miter Gate #2 Operating Machinery", craft: "Mechanical", statusDate: daysAgoISO(19), targetDate: daysAgoISO(5), owi: "OWI-963123-01", cost: 18500 },
+      { woNum: "WO-204002", site: "Emsworth L&D", desc: "Miter Gate #2 hydraulic relief valve chatter & pressure drop", workType: "CM", priority: 2, status: "COMP", assetNum: "EMS-MG-02", assetDesc: "Landwall Miter Gate #2 Operating Machinery", craft: "Mechanical", statusDate: daysAgoISO(42), targetDate: daysAgoISO(50), owi: "OWI-963123-01", cost: 6400 },
+      { woNum: "WO-203890", site: "Emsworth L&D", desc: "Emergency hose rupture on Landwall Miter Gate #2 actuator", workType: "CM", priority: 1, status: "CLOSE", assetNum: "EMS-MG-02", assetDesc: "Landwall Miter Gate #2 Operating Machinery", craft: "Mechanical", statusDate: daysAgoISO(95), targetDate: daysAgoISO(98), owi: "OWI-963123-01", cost: 11200 },
+      { woNum: "WO-204205", site: "Emsworth L&D", desc: "Quarterly Critical PM — Standby Generator Load Bank Test", workType: "PM", priority: 2, status: "APPR", assetNum: "EMS-GEN-01", assetDesc: "Main Chamber Standby Diesel Generator", craft: "Electrical", statusDate: daysAgoISO(8), targetDate: daysAgoISO(3), owi: "OWI-963123-01", cost: 1200 },
+      { woNum: "WO-204210", site: "Emsworth L&D", desc: "Annual PM — Tainter Gate #4 Wire Rope & Hoist Inspection", workType: "PM", priority: 3, status: "INPRG", assetNum: "EMS-TG-04", assetDesc: "Dam Tainter Gate #4 Hoist", craft: "Structural", statusDate: daysAgoISO(4), targetDate: daysAgoISO(-12), owi: "OWI-963123-01", cost: 2800 },
+      { woNum: "WO-204155", site: "Dashields L&D", desc: "Main Chamber Filling Valve #1 limit switch intermittent fault", workType: "CM", priority: 1, status: "WAPPR", assetNum: "DSH-FV-01", assetDesc: "Main Chamber Filling Valve #1", craft: "Electrical", statusDate: daysAgoISO(11), targetDate: daysAgoISO(2), owi: "OWI-963123-02", cost: 9400 },
+      { woNum: "WO-204177", site: "Dashields L&D", desc: "Lubricate Auxiliary Chamber Capstan Gearboxes", workType: "PM", priority: 3, status: "APPR", assetNum: "DSH-CAP-02", assetDesc: "Auxiliary Chamber Tow Haulage Capstan", craft: "Mechanical", statusDate: daysAgoISO(5), targetDate: daysAgoISO(-9), owi: "OWI-963123-02", cost: 650 },
+      { woNum: "WO-203711", site: "Dashields L&D", desc: "Replace corroded walkway grating at Lower Guard Wall", workType: "CM", priority: 3, status: "INPRG", assetNum: "", assetDesc: "Lower Guard Wall Decking", craft: "Structural", statusDate: daysAgoISO(74), targetDate: daysAgoISO(45), owi: "", cost: 4100 },
+      { woNum: "WO-204132", site: "Montgomery L&D", desc: "Spillway Gate #6 gearbox bearing overheating under load", workType: "CM", priority: 1, status: "WMATL", assetNum: "MTG-SG-06", assetDesc: "Dam Vertical Lift Gate #6 Drive", craft: "Mechanical", statusDate: daysAgoISO(23), targetDate: daysAgoISO(8), owi: "OWI-963123-03", cost: 24600 },
+      { woNum: "WO-204019", site: "Montgomery L&D", desc: "Spillway Gate #6 brake solenoid failure", workType: "CM", priority: 2, status: "CLOSE", assetNum: "MTG-SG-06", assetDesc: "Dam Vertical Lift Gate #6 Drive", craft: "Electrical", statusDate: daysAgoISO(68), targetDate: daysAgoISO(70), owi: "OWI-963123-03", cost: 7900 },
+      { woNum: "WO-203844", site: "Montgomery L&D", desc: "Spillway Gate #6 shaft alignment & coupling vibration", workType: "CM", priority: 2, status: "CLOSE", assetNum: "MTG-SG-06", assetDesc: "Dam Vertical Lift Gate #6 Drive", craft: "Mechanical", statusDate: daysAgoISO(120), targetDate: daysAgoISO(125), owi: "OWI-963123-03", cost: 14300 },
+      { woNum: "WO-204220", site: "Montgomery L&D", desc: "Monthly PM — Air Bubbler Ice Control Compressor Check", workType: "PM", priority: 2, status: "APPR", assetNum: "MTG-AIR-01", assetDesc: "Winter Air Bubbler Compressor", craft: "Mechanical", statusDate: daysAgoISO(3), targetDate: daysAgoISO(-7), owi: "OWI-963123-03", cost: 800 },
+      { woNum: "WO-204166", site: "Monongahela L&D 4 (Charleroi / Murtha)", desc: "Replace control stand PLC I/O card (Riverwall Upper)", workType: "CM", priority: 2, status: "WMATL", assetNum: "MN4-PLC-01", assetDesc: "Upper Riverwall Control Stand PLC", craft: "Electrical", statusDate: daysAgoISO(16), targetDate: daysAgoISO(-2), owi: "OWI-963123-04", cost: 5200 },
+      { woNum: "WO-204199", site: "Monongahela L&D 4 (Charleroi / Murtha)", desc: "Annual PM — Dewatering Pump #2 Megger & Impeller Check", workType: "PM", priority: 2, status: "WAPPR", assetNum: "MN4-PMP-02", assetDesc: "Chamber Dewatering Pump #2", craft: "Electrical", statusDate: daysAgoISO(12), targetDate: daysAgoISO(1), owi: "OWI-963123-04", cost: 1900 },
+      { woNum: "WO-203950", site: "Monongahela L&D 4 (Charleroi / Murtha)", desc: "Repair navigation light circuit on Upper Guide Wall", workType: "CM", priority: 3, status: "COMP", assetNum: "MN4-NAV-01", assetDesc: "Upper Guide Wall Navigation Lighting", craft: "Electrical", statusDate: daysAgoISO(49), targetDate: daysAgoISO(55), owi: "OWI-963123-04", cost: 1100 },
+      { woNum: "WO-204230", site: "Allegheny L&D 2", desc: "Monthly PM — Miter Gate Pintle & Sector Gear Inspection", workType: "PM", priority: 3, status: "APPR", assetNum: "AL2-MG-01", assetDesc: "Main Chamber Miter Gate #1", craft: "Mechanical", statusDate: daysAgoISO(2), targetDate: daysAgoISO(-14), owi: "OWI-963123-05", cost: 700 },
+      { woNum: "WO-204232", site: "Allegheny L&D 2", desc: "Monthly PM — Control House Fire Extinguisher & Safety Check", workType: "PM", priority: 3, status: "COMP", assetNum: "AL2-SAF-01", assetDesc: "Control House Life Safety Systems", craft: "Lock Ops", statusDate: daysAgoISO(5), targetDate: daysAgoISO(-1), owi: "OWI-963123-05", cost: 300 },
+      { woNum: "WO-204215", site: "Kinzua Dam (Allegheny Reservoir)", desc: "Quarterly PM — Sluice Gate #3 Hydraulic Oil Sample & Filter", workType: "PM", priority: 2, status: "INPRG", assetNum: "KNZ-SL-03", assetDesc: "Kinzua Sluice Gate #3 Actuator", craft: "Mechanical", statusDate: daysAgoISO(6), targetDate: daysAgoISO(-10), owi: "OWI-963123-09", cost: 1400 },
+      { woNum: "WO-204140", site: "Kinzua Dam (Allegheny Reservoir)", desc: "Calibrate tailwater stilling-well piezometer transducer", workType: "PM", priority: 2, status: "APPR", assetNum: "KNZ-PIE-04", assetDesc: "Dam Safety Piezometer Bank #4", craft: "Electrical", statusDate: daysAgoISO(9), targetDate: daysAgoISO(-4), owi: "", cost: 1100 },
+      { woNum: "WO-204241", site: "Conemaugh River Lake", desc: "Inspect sluice gate #5 stem guide & hydraulic pressure lines", workType: "CM", priority: 2, status: "WAPPR", assetNum: "CNM-SG-05", assetDesc: "Conemaugh Sluice Gate #5", craft: "Mechanical", statusDate: daysAgoISO(10), targetDate: daysAgoISO(-3), owi: "OWI-963123-12", cost: 3400 },
+      { woNum: "WO-204248", site: "Tygart Lake", desc: "Annual Dam Safety PM — Piezometer & Seepage Weir Calibration", workType: "PM", priority: 2, status: "APPR", assetNum: "TYG-PIE-01", assetDesc: "Tygart Seepage Monitoring Weir", craft: "Electrical", statusDate: daysAgoISO(4), targetDate: daysAgoISO(2), owi: "OWI-963123-15", cost: 1800 }
+    ];
+    const cefms = [
+      { prcNum: "PRC-26-08412", text: "Hydraulic seal kit for Emsworth WO-204118 miter gate", stage: 3, stageLabel: "Ordered (Vendor ETA 4d)", amount: 18500 },
+      { prcNum: "PRC-26-08390", text: "Heavy roller bearing assembly Montgomery WO-204132", stage: 2, stageLabel: "Funded — Awaiting PO", amount: 24600 },
+      { prcNum: "PRC-26-08455", text: "Allen-Bradley PLC I/O module Mon 4 WO-204166", stage: 4, stageLabel: "Received at Warehouse", amount: 5200 }
+    ];
+    return { fem, cefms };
+  }
+
+  let state = {
+    workOrders: [],
+    cefmsByWo: new Map(),
+    pendingFemCSV: null,
+    pendingCefmsCSV: null,
+    selectedUpdateWo: null,
+    scopeKind: "ALL",       // "ALL" | "LOCK" | "FLOOD"
+    scopeBasin: "ALL",      // "ALL" | "OHIO" | "MONONGAHELA" | "ALLEGHENY" | "BEAVER_OHIO"
+    scopeFacId: "ALL",      // "ALL" | facility.id | custom site name
+    mapIssuesOnly: false,
+    selectedMapFacId: "emsworth"
+  };
+
+  const BASIN_LABELS = {
+    ALL: "All Rivers & Basins",
+    OHIO: "Ohio River",
+    MONONGAHELA: "Monongahela",
+    ALLEGHENY: "Allegheny",
+    BEAVER_OHIO: "Beaver / Ohio Dams"
+  };
+
+  function getScopedFacilities() {
+    return LRP_FACILITIES.filter(f => {
+      if (state.scopeKind !== "ALL" && f.kind !== state.scopeKind) return false;
+      if (state.scopeBasin !== "ALL" && f.basin !== state.scopeBasin) return false;
+      if (state.scopeFacId !== "ALL" && f.id !== state.scopeFacId && f.name !== state.scopeFacId) return false;
+      return true;
+    });
+  }
+
+  function getScopeLabel() {
+    if (state.scopeFacId !== "ALL") {
+      const f = LRP_FACILITIES.find(x => x.id === state.scopeFacId || x.name === state.scopeFacId);
+      return f ? f.name : state.scopeFacId;
+    }
+    const kindLbl = state.scopeKind === "LOCK" ? "All Locks & Dams" : state.scopeKind === "FLOOD" ? "All Flood Control" : "All LRP Assets";
+    if (state.scopeBasin !== "ALL") {
+      return `${kindLbl} — ${BASIN_LABELS[state.scopeBasin] || state.scopeBasin}`;
+    }
+    return `${kindLbl} (${getScopedFacilities().length})`;
+  }
+
+  function renderScopeControls() {
+    // Step 1 pills
+    document.querySelectorAll("[data-scope-kind]").forEach(btn => {
+      const k = btn.dataset.scopeKind;
+      btn.classList.remove("active", "active-lock", "active-flood");
+      if (k === state.scopeKind) {
+        btn.classList.add(k === "LOCK" ? "active-lock" : k === "FLOOD" ? "active-flood" : "active");
+      }
+    });
+
+    // Step 2 dynamic river/basin pills based on Step 1
+    const kindPool = LRP_FACILITIES.filter(f => state.scopeKind === "ALL" || f.kind === state.scopeKind);
+    const validBasins = ["ALL", ...Array.from(new Set(kindPool.map(f => f.basin)))];
+    if (!validBasins.includes(state.scopeBasin)) state.scopeBasin = "ALL";
+
+    const basinBar = document.getElementById("scopeBasinBar");
+    basinBar.innerHTML = validBasins.map(b => {
+      const cnt = b === "ALL" ? kindPool.length : kindPool.filter(f => f.basin === b).length;
+      return `<button class="scope-pill ${b === state.scopeBasin ? "active" : ""}" data-scope-basin="${b}">${esc(BASIN_LABELS[b] || b)} (${cnt})</button>`;
+    }).join("");
+    basinBar.querySelectorAll("[data-scope-basin]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.scopeBasin = btn.dataset.scopeBasin;
+        state.scopeFacId = "ALL";
+        renderScopeControls();
+        renderAll();
+      });
+    });
+
+    // Step 3 dynamic facility dropdown based on Step 1 + Step 2
+    const facPool = kindPool.filter(f => state.scopeBasin === "ALL" || f.basin === state.scopeBasin);
+    const customSites = Array.from(new Set(state.workOrders.filter(w => !w.facId).map(w => w.site)));
+    const sel = document.getElementById("scopeFacilitySelect");
+    const validIds = new Set(["ALL", ...facPool.map(f => f.id), ...customSites]);
+    if (!validIds.has(state.scopeFacId)) state.scopeFacId = "ALL";
+
+    const allOptLabel = state.scopeKind === "LOCK"
+      ? `All Matching Locks & Dams (${facPool.length})`
+      : state.scopeKind === "FLOOD"
+        ? `All Matching Flood-Control Dams (${facPool.length})`
+        : `All Matching Facilities (${facPool.length})`;
+
+    sel.innerHTML =
+      `<option value="ALL">${esc(allOptLabel)}</option>` +
+      facPool.map(f => `<option value="${esc(f.id)}" ${state.scopeFacId === f.id ? "selected" : ""}>${esc(f.name)} — ${f.kind === "FLOOD" ? "Flood Dam" : "Lock & Dam"}</option>`).join("") +
+      (state.scopeKind === "ALL" && state.scopeBasin === "ALL"
+        ? customSites.map(s => `<option value="${esc(s)}" ${state.scopeFacId === s ? "selected" : ""}>${esc(s)}</option>`).join("")
+        : "");
+
+    const isFiltered = state.scopeKind !== "ALL" || state.scopeBasin !== "ALL" || state.scopeFacId !== "ALL";
+    document.getElementById("scopeActiveText").textContent = "Viewing: " + getScopeLabel();
+    document.getElementById("btnResetScope").classList.toggle("hidden", !isFiltered);
+  }
+
+  function extractWoKey(str) {
+    const m = String(str || "").match(/(?:WO[-:\s]*)?(\d{5,9})/i);
+    return m ? m[1] : String(str || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+
+  function loadDataset(femList, cefmsList, badgeText) {
+    state.cefmsByWo = new Map();
+    for (const c of cefmsList) {
+      const k = extractWoKey(c.woNum || c.text);
+      if (k) state.cefmsByWo.set(k, c);
+    }
+    state.workOrders = femList.map(w => {
+      const woKey = extractWoKey(w.woNum);
+      const prc = state.cefmsByWo.get(woKey) || null;
+      const matchedFac = resolveFacility(w.site);
+      const canonicalSite = matchedFac ? matchedFac.name : (w.site || "District Facility");
+      return { ...w, site: canonicalSite, facId: matchedFac ? matchedFac.id : null, woKey, prc, ageDays: daysSince(w.statusDate), overdue: !isClosedStatus(w.status) && isPastDue(w.targetDate) };
+    });
+    document.getElementById("dataBadge").textContent = badgeText;
+    populateFilters();
+    renderScopeControls();
+    renderAll();
+  }
+
+  function computeAnalytics(useCurrentScope) {
+    let wos = state.workOrders;
+    let scopedFacs = LRP_FACILITIES;
+    if (useCurrentScope) {
+      scopedFacs = getScopedFacilities();
+      const allowedIds = new Set(scopedFacs.map(f => f.id));
+      const allowedNames = new Set(scopedFacs.map(f => f.name));
+      wos = state.workOrders.filter(w => {
+        if (state.scopeFacId !== "ALL") {
+          return w.facId === state.scopeFacId || w.site === state.scopeFacId || allowedNames.has(w.site);
+        }
+        if (state.scopeKind === "ALL" && state.scopeBasin === "ALL") return true;
+        return (w.facId && allowedIds.has(w.facId)) || allowedNames.has(w.site);
+      });
+    }
+    const open = wos.filter(w => !isClosedStatus(w.status));
+    const urgentCM = open.filter(w => w.workType === "CM" && w.priority <= 2);
+    const overduePM = open.filter(w => w.workType === "PM" && w.overdue);
+    const stuckAppr = open.filter(w => w.status === "WAPPR" && w.ageDays >= 7);
+    const stuckParts = open.filter(w => (w.status === "WMATL" || w.status === "WMAT") && w.ageDays >= 14);
+
+    const assetMap = new Map();
+    for (const w of wos) {
+      if (w.workType !== "CM" || !w.assetNum) continue;
+      if (!assetMap.has(w.assetNum)) {
+        assetMap.set(w.assetNum, { assetNum: w.assetNum, site: w.site, desc: w.assetDesc || w.desc, cmCount: 0, openCount: 0, totalCost: 0 });
+      }
+      const a = assetMap.get(w.assetNum);
+      a.cmCount++;
+      if (!isClosedStatus(w.status)) a.openCount++;
+      a.totalCost += Number(w.cost) || 0;
+    }
+    const badActors = Array.from(assetMap.values()).filter(a => a.cmCount >= 2).sort((a, b) => b.cmCount - a.cmCount || b.totalCost - a.totalCost);
+
+    const siteMap = new Map();
+    for (const f of scopedFacs) {
+      siteMap.set(f.name, { site: f.name, facId: f.id, kind: f.kind, basin: f.basin, open: 0, urgentCM: 0, overduePM: 0, stalled: 0, pmTotal: 0, cmTotal: 0 });
+    }
+    for (const w of wos) {
+      if (!siteMap.has(w.site)) siteMap.set(w.site, { site: w.site, facId: w.facId || null, kind: "OTHER", basin: "OTHER", open: 0, urgentCM: 0, overduePM: 0, stalled: 0, pmTotal: 0, cmTotal: 0 });
+      const s = siteMap.get(w.site);
+      if (w.workType === "PM") s.pmTotal++;
+      if (w.workType === "CM") s.cmTotal++;
+      if (!isClosedStatus(w.status)) {
+        s.open++;
+        if (w.workType === "CM" && w.priority <= 2) s.urgentCM++;
+        if (w.workType === "PM" && w.overdue) s.overduePM++;
+        if ((w.status === "WAPPR" && w.ageDays >= 7) || ((w.status === "WMATL" || w.status === "WMAT") && w.ageDays >= 14)) s.stalled++;
+      }
+    }
+    const sites = Array.from(siteMap.values()).map(s => {
+      let light = "green", reason = "No urgent breakdowns or overdue critical PMs.";
+      if (s.urgentCM > 0 || s.overduePM > 0) {
+        light = "red";
+        const parts = [];
+        if (s.urgentCM > 0) parts.push(`${s.urgentCM} urgent breakdown${s.urgentCM > 1 ? "s" : ""}`);
+        if (s.overduePM > 0) parts.push(`${s.overduePM} overdue PM${s.overduePM > 1 ? "s" : ""}`);
+        reason = "Action needed: " + parts.join(" & ") + ".";
+      } else if (s.stalled > 0) {
+        light = "amber";
+        reason = `${s.stalled} job${s.stalled > 1 ? "s" : ""} stalled on parts or approval.`;
+      }
+      const total = s.pmTotal + s.cmTotal;
+      return { ...s, light, reason, pmPct: total ? Math.round((s.pmTotal / total) * 100) : 100 };
+    }).sort((a, b) => ({ red: 0, amber: 1, green: 2 }[a.light] - { red: 0, amber: 1, green: 2 }[b.light]));
+
+    const craftMap = new Map();
+    for (const w of open) craftMap.set(w.craft || "Unassigned", (craftMap.get(w.craft || "Unassigned") || 0) + 1);
+    const crafts = Array.from(craftMap.entries()).map(([craft, count]) => ({ craft, count })).sort((a, b) => b.count - a.count);
+
+    const hygieneIssues = [];
+    for (const w of wos) {
+      if (w.status === "COMP" && w.ageDays > 30) hygieneIssues.push({ type: "ZOMBIE_COMP", label: "Zombie COMP (>30d)", wo: w, fix: "Move COMP -> CLOSE so CEFMS obligations clear." });
+      if (w.status === "INPRG" && w.ageDays > 60) hygieneIssues.push({ type: "GHOST_INPRG", label: "Ghost INPRG (>60d)", wo: w, fix: "Confirm if work finished and update status." });
+      const missing = [];
+      if (!w.assetNum) missing.push("Asset #");
+      if (!w.priority) missing.push("Priority");
+      if (!w.owi) missing.push("CEFMS OWI");
+      if (missing.length > 0 && !isClosedStatus(w.status)) hygieneIssues.push({ type: "MISSING_FIELDS", label: "Missing Key Fields", wo: w, fix: "Populate: " + missing.join(", ") });
+    }
+    const cleanCount = wos.length - new Set(hygieneIssues.map(h => h.wo.woNum)).size;
+    const hygieneScore = wos.length ? Math.round((cleanCount / wos.length) * 100) : 100;
+
+    return { wos, open, urgentCM, overduePM, stuckAppr, stuckParts, badActors, sites, crafts, hygieneIssues, hygieneScore };
+  }
+
+  function renderAll() {
+    const A = computeAnalytics(true);
+
+    // Pulse Strip
+    document.getElementById("pOpen").textContent = A.open.length;
+    document.getElementById("pUrgent").textContent = A.urgentCM.length;
+    document.getElementById("pOverdue").textContent = A.overduePM.length;
+    document.getElementById("pParts").textContent = A.stuckParts.length;
+    document.getElementById("pHygiene").textContent = A.hygieneScore + "%";
+    document.getElementById("pulseDot").classList.toggle("alert", A.urgentCM.length > 0 || A.overduePM.length > 0);
+
+    // Nav Badges
+    const alertSites = A.sites.filter(s => s.light === "red" || s.light === "amber").length;
+    setNavBadge("badgeCommand", A.urgentCM.length + A.overduePM.length);
+    setNavBadge("badgeMap", alertSites);
+    setNavBadge("badgeShop", A.open.length, true);
+    setNavBadge("badgeManager", A.stuckAppr.length + A.stuckParts.length);
+    setNavBadge("badgeCoord", A.hygieneIssues.length);
+
+    renderCommandView(A);
+    renderMapView(A);
+    renderShopView(A);
+    renderManagerView(A);
+    renderCoordinatorView(A);
+  }
+
+  // =========================================================================
+  // JIDAM-INSPIRED INTERACTIVE THREE RIVERS + 16 FLOOD-CONTROL MAP RENDERER
+  // =========================================================================
+  function renderMapView(A) {
+    const svg = document.getElementById("lrpMapSvg");
+    if (!svg) return;
+
+    const statusByName = new Map(A.sites.map(s => [s.site, s]));
+    const enriched = LRP_FACILITIES.map(f => {
+      const st = statusByName.get(f.name) || { site: f.name, open: 0, urgentCM: 0, overduePM: 0, stalled: 0, pmTotal: 0, cmTotal: 0, pmPct: 100, light: "green", reason: "All clear — zero open urgent issues." };
+      return { ...f, ...st };
+    });
+
+    const visible = enriched.filter(f => {
+      if (state.scopeKind !== "ALL" && f.kind !== state.scopeKind) return false;
+      if (state.scopeBasin !== "ALL" && f.basin !== state.scopeBasin) return false;
+      if (state.scopeFacId !== "ALL" && f.id !== state.scopeFacId && f.name !== state.scopeFacId) return false;
+      if (state.mapIssuesOnly && !(f.light === "red" || f.light === "amber")) return false;
+      return true;
+    });
+
+    const colorFor = (light) => light === "red" ? "#ef4444" : light === "amber" ? "#f59e0b" : "#34d399";
+
+    const riverPaths = `
+      <defs>
+        <filter id="glowRed" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="4" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <!-- Subtle Tactical Grid -->
+      <g stroke="rgba(255,255,255,0.035)" stroke-width="1">
+        <line x1="0" y1="155" x2="920" y2="155"/><line x1="0" y1="310" x2="920" y2="310"/><line x1="0" y1="465" x2="920" y2="465"/>
+        <line x1="230" y1="0" x2="230" y2="620"/><line x1="460" y1="0" x2="460" y2="620"/><line x1="690" y1="0" x2="690" y2="620"/>
+      </g>
+      <!-- Beaver/Mahoning Tributary to Montgomery -->
+      <path d="M 102 196 Q 170 190 232 126 M 150 138 Q 210 180 258 274 M 162 228 Q 215 245 258 274" fill="none" stroke="rgba(129,140,248,0.28)" stroke-width="3" stroke-dasharray="5 5"/>
+      <!-- Allegheny River -->
+      <path d="M 762 42 Q 700 100 650 156 T 540 266 Q 485 305 426 334" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="6" stroke-linecap="round"/>
+      <!-- Monongahela River -->
+      <path d="M 404 602 Q 444 520 464 422 Q 470 365 426 334" fill="none" stroke="rgba(52,211,153,0.42)" stroke-width="6" stroke-linecap="round"/>
+      <!-- Youghiogheny / Tygart / Kiski Feeder Hints -->
+      <path d="M 632 468 Q 540 430 468 378 M 524 586 L 404 602 M 326 594 L 404 602 M 794 242 L 570 242 M 738 280 L 570 242" fill="none" stroke="rgba(129,140,248,0.24)" stroke-width="2.5" stroke-dasharray="4 4"/>
+      <!-- Ohio River -->
+      <path d="M 426 334 Q 340 308 258 274 Q 208 292 184 388 L 162 468" fill="none" stroke="rgba(59,130,246,0.58)" stroke-width="7" stroke-linecap="round"/>
+      <!-- River Labels -->
+      <text x="688" y="106" fill="rgba(125,211,252,0.75)" font-family="monospace" font-size="11" font-weight="700">ALLEGHENY RIVER</text>
+      <text x="480" y="512" fill="rgba(110,231,183,0.75)" font-family="monospace" font-size="11" font-weight="700">MONONGAHELA RIVER</text>
+      <text x="72" y="368" fill="rgba(147,197,253,0.8)" font-family="monospace" font-size="11" font-weight="700">OHIO RIVER</text>
+      <text x="84" y="106" fill="rgba(165,180,252,0.75)" font-family="monospace" font-size="10" font-weight="700">BEAVER / OHIO DAMS</text>
+      <!-- The Point (Pittsburgh) Anchor -->
+      <circle cx="426" cy="334" r="6" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>
+      <text x="415" y="355" fill="#e4e4e7" font-family="monospace" font-size="10" font-weight="800" text-anchor="middle">THE POINT</text>
+    `;
+
+    const nodes = visible.map(f => {
+      const c = colorFor(f.light);
+      const isSel = f.id === state.selectedMapFacId;
+      const halo = f.light === "red"
+        ? `<circle cx="${f.x}" cy="${f.y}" r="13" fill="rgba(239,68,68,0.22)" filter="url(#glowRed)"/>`
+        : "";
+      const selRing = isSel
+        ? `<circle cx="${f.x}" cy="${f.y}" r="12" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2"/>`
+        : "";
+      const shape = f.kind === "FLOOD"
+        ? `<polygon points="${f.x},${f.y - 7.5} ${f.x + 7.5},${f.y} ${f.x},${f.y + 7.5} ${f.x - 7.5},${f.y}" fill="${c}" stroke="#09090b" stroke-width="1.8"/>`
+        : `<circle cx="${f.x}" cy="${f.y}" r="6.8" fill="${c}" stroke="#09090b" stroke-width="1.8"/>`;
+      const showLabel = isSel || f.light !== "green" || f.kind === "FLOOD" || ["emsworth", "montgomery", "hannibal", "braddock", "murtha", "opekiska", "ar2", "ar9"].includes(f.id);
+      const lx = f.x + (f.x > 760 ? -10 : 10);
+      const anchor = f.x > 760 ? "end" : "start";
+      const label = showLabel
+        ? `<text x="${lx}" y="${f.y + 3.5}" fill="${isSel ? "#ffffff" : f.light === "red" ? "#fca5a5" : "#cbd5e1"}" font-family="monospace" font-size="${isSel ? "11" : "9.5"}" font-weight="${isSel || f.light === "red" ? "800" : "600"}" text-anchor="${anchor}">${esc(f.short)}</text>`
+        : "";
+      return `<g class="map-node" data-map-fac="${esc(f.id)}">${halo}${selRing}${shape}${label}<title>${esc(f.name)} — ${f.open} open WOs</title></g>`;
+    }).join("");
+
+    svg.innerHTML = riverPaths + nodes;
+
+    svg.querySelectorAll("[data-map-fac]").forEach(g => {
+      g.addEventListener("click", () => {
+        state.selectedMapFacId = g.dataset.mapFac;
+        renderMapView(A);
+      });
+    });
+
+    // Render Side Inspector for Selected Facility
+    const sel = enriched.find(f => f.id === state.selectedMapFacId) || visible[0] || enriched[0];
+    if (sel) {
+      const facWos = state.workOrders.filter(w => w.site === sel.name && !isClosedStatus(w.status));
+      const woListHtml = facWos.length
+        ? facWos.map(w => `
+            <div class="action-item ${w.priority === 1 ? "sev-red" : w.priority === 2 ? "sev-amber" : ""}" style="padding:9px 11px;">
+              <div>
+                <strong style="font-size:0.82rem;"><code>${esc(w.woNum)}</code> &bull; PRI ${w.priority} ${w.workType}</strong><br>
+                <span style="font-size:0.79rem; color:#d4d4d8;">${esc(w.desc)}</span><br>
+                <span style="font-size:0.74rem; color:#a1a1aa;">${esc(statusInfo(w.status).label)} &bull; ${w.ageDays}d</span>
+              </div>
+            </div>`).join("")
+        : `<div class="action-item"><span class="muted">Zero open work orders &mdash; facility is All Clear.</span></div>`;
+
+      document.getElementById("mapInspector").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+          <div>
+            <div style="font-family:var(--mono); font-size:10px; color:#7dd3fc; text-transform:uppercase;">${sel.kind === "FLOOD" ? "FLOOD-CONTROL RESERVOIR" : "NAVIGATION LOCK & DAM"} &bull; ${esc(sel.basin)}</div>
+            <div style="font-weight:800; font-size:1.05rem; color:#fff; margin-top:2px;">${esc(sel.name)}</div>
+            <div class="muted" style="font-size:0.78rem;">${esc(sel.subtype)}</div>
+          </div>
+          <span class="light light-${sel.light}">${sel.light === "red" ? "Attention" : sel.light === "amber" ? "Watch" : "Healthy"}</span>
+        </div>
+        <div class="site-metrics" style="background:rgba(9,9,11,0.6); padding:10px; border-radius:10px; border:1px solid var(--border); margin-bottom:10px;">
+          <div><b>${sel.open}</b>Open WOs</div>
+          <div><b>${sel.urgentCM}</b>Urgent CM</div>
+          <div><b>${sel.pmPct}%</b>Planned PM</div>
+        </div>
+        <div style="font-family:var(--mono); font-size:10.5px; color:var(--muted); text-transform:uppercase; margin-bottom:7px;">Active Work Orders (${facWos.length})</div>
+        <div class="action-list" style="max-height:240px; overflow-y:auto; margin-bottom:12px;">${woListHtml}</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-blue btn-sm" id="btnInspShop">Open in Shop Floor &rarr;</button>
+          <button class="btn btn-amber btn-sm" id="btnInspRep">Lockmaster SITREP</button>
+        </div>
+      `;
+
+      document.getElementById("btnInspShop").addEventListener("click", () => {
+        state.scopeKind = sel.kind;
+        state.scopeBasin = sel.basin;
+        state.scopeFacId = sel.id;
+        renderScopeControls();
+        document.getElementById("shopStatusFilter").value = "OPEN";
+        switchView("shop");
+        renderAll();
+      });
+      document.getElementById("btnInspRep").addEventListener("click", () => {
+        state.scopeKind = sel.kind;
+        state.scopeBasin = sel.basin;
+        state.scopeFacId = sel.id;
+        renderScopeControls();
+        renderAll();
+        document.getElementById("repType").value = "COMBINED_PACKET";
+        updateReportPreview();
+        document.getElementById("reportsModal").classList.add("open");
+      });
+    }
+  }
+
+  function setNavBadge(id, count, neutral) {
+    const el = document.getElementById(id);
+    el.textContent = count;
+    el.classList.toggle("ok", count === 0 || !!neutral);
+  }
+
+  function renderCommandView(A) {
+    const stalled = A.stuckAppr.length + A.stuckParts.length;
+    const stalledAmt = [...A.stuckAppr, ...A.stuckParts].reduce((s, w) => s + (Number(w.cost) || 0), 0);
+    document.getElementById("cmdKpis").innerHTML = `
+      <div class="kpi ${A.urgentCM.length ? "red" : "emerald"}">
+        <div class="kpi-label">Urgent Breakdowns (Pri 1-2 CM)</div>
+        <div class="kpi-val">${A.urgentCM.length}</div>
+        <div class="kpi-sub">Active unscheduled critical repairs</div>
+      </div>
+      <div class="kpi ${A.overduePM.length ? "red" : "emerald"}">
+        <div class="kpi-label">Overdue Critical PMs</div>
+        <div class="kpi-val">${A.overduePM.length}</div>
+        <div class="kpi-sub">Scheduled inspections past target date</div>
+      </div>
+      <div class="kpi ${stalled ? "amber" : "emerald"}">
+        <div class="kpi-label">Stalled (Parts / Approval)</div>
+        <div class="kpi-val">${stalled}</div>
+        <div class="kpi-sub">${stalledAmt ? fmtMoney(stalledAmt) + " tied up in stalled work" : "Zero bottlenecks"}</div>
+      </div>
+      <div class="kpi ${A.badActors.length ? "amber" : "emerald"}">
+        <div class="kpi-label">Repeat-Offender Assets</div>
+        <div class="kpi-val">${A.badActors.length}</div>
+        <div class="kpi-sub">Equipment with 2+ breakdowns</div>
+      </div>
+    `;
+
+    const items = [];
+    if (A.stuckParts.length) {
+      const amt = A.stuckParts.reduce((s, w) => s + (Number(w.cost) || 0), 0);
+      items.push({ sev: "sev-red", text: `<strong>${A.stuckParts.length} repair(s) stalled waiting on parts/CEFMS &gt; 14d</strong> (${fmtMoney(amt)}): ${A.stuckParts.map(w => w.site + " " + w.woNum).join(", ")}.`, jump: "manager", btn: "Inspect Parts" });
+    }
+    if (A.stuckAppr.length) {
+      items.push({ sev: "sev-amber", text: `<strong>${A.stuckAppr.length} ticket(s) stuck in Approval Queue &gt; 7d</strong> &mdash; crews cannot start until approved.`, jump: "manager", btn: "Approvals" });
+    }
+    if (A.overduePM.length) {
+      items.push({ sev: "sev-red", text: `<strong>${A.overduePM.length} Preventive Maintenance (PM) inspection(s) overdue</strong> &mdash; elevates lock/dam outage risk.`, jump: "shop", btn: "View Queue" });
+    }
+    if (A.hygieneIssues.length) {
+      items.push({ sev: "sev-amber", text: `<strong>FEM Data Hygiene at ${A.hygieneScore}%</strong> (${A.hygieneIssues.length} audit flags: zombie COMP / missing OWI).`, jump: "coordinator", btn: "Audit List" });
+    }
+    if (!items.length) items.push({ sev: "", text: "<strong>ALL CLEAR:</strong> No urgent breakdowns, overdue PMs, or stalled bottlenecks.", jump: null });
+
+    document.getElementById("cmdBottlenecks").innerHTML = items.map(b => `
+      <div class="action-item ${b.sev}">
+        <div>${b.text}</div>
+        ${b.jump ? `<button class="btn btn-sm" data-jump="${b.jump}">${b.btn} &rarr;</button>` : ""}
+      </div>
+    `).join("");
+
+    document.getElementById("cmdSiteGrid").innerHTML = A.sites.map(s => `
+      <div class="site-card" data-drill-site="${esc(s.site)}">
+        <div class="site-top">
+          <span class="site-name">${esc(s.site)}</span>
+          <span class="light light-${s.light}">${s.light === "red" ? "Attention" : s.light === "amber" ? "Watch" : "Healthy"}</span>
+        </div>
+        <div class="site-metrics">
+          <div><b>${s.open}</b>Open WOs</div>
+          <div><b>${s.urgentCM}</b>Urgent CM</div>
+          <div><b>${s.pmPct}%</b>Planned PM</div>
+        </div>
+        <div class="site-reason">${esc(s.reason)}</div>
+      </div>
+    `).join("");
+
+    document.querySelectorAll("[data-drill-site]").forEach(c => {
+      c.addEventListener("click", () => {
+        const fac = resolveFacility(c.dataset.drillSite);
+        if (fac) {
+          state.scopeKind = fac.kind;
+          state.scopeBasin = fac.basin;
+          state.scopeFacId = fac.id;
+        } else {
+          state.scopeFacId = c.dataset.drillSite;
+        }
+        renderScopeControls();
+        document.getElementById("shopStatusFilter").value = "OPEN";
+        switchView("shop");
+        renderAll();
+      });
+    });
+
+    const tbody = document.querySelector("#badActorTable tbody");
+    tbody.innerHTML = A.badActors.length
+      ? A.badActors.map(a => `
+          <tr>
+            <td><strong>${esc(a.site)}</strong></td>
+            <td><code>${esc(a.assetNum)}</code></td>
+            <td>${esc(a.desc)}</td>
+            <td><span class="pill ${a.cmCount >= 3 ? "pill-red" : "pill-amber"}">${a.cmCount} Breakdowns</span></td>
+            <td>${a.openCount ? `<span class="pill pill-red">${a.openCount} Open</span>` : "0"}</td>
+            <td><strong>${fmtMoney(a.totalCost)}</strong></td>
+            <td>${a.cmCount >= 3 ? "Rehab / Component Renewal Candidate" : "Monitor"}</td>
+          </tr>`).join("")
+      : `<tr><td colspan="7" style="text-align:center; padding:18px; color:#71717a;">No repeat-offender assets detected.</td></tr>`;
+
+    wireJumpButtons();
+  }
+
+  function populateFilters() {
+    const crafts = Array.from(new Set(state.workOrders.map(w => w.craft || "Unassigned"))).sort();
+    document.getElementById("shopCraftFilter").innerHTML =
+      `<option value="ALL">All Crafts / Trades</option>` + crafts.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  }
+
+  function renderShopView(A) {
+    const data = A || computeAnalytics(true);
+    const craftF = document.getElementById("shopCraftFilter").value;
+    const statusF = document.getElementById("shopStatusFilter").value;
+    const q = document.getElementById("shopSearch").value.trim().toLowerCase();
+
+    const list = data.wos.filter(w => {
+      if (craftF !== "ALL" && (w.craft || "Unassigned") !== craftF) return false;
+      if (statusF === "OPEN" && isClosedStatus(w.status)) return false;
+      if (statusF === "PARTS" && !(w.status === "WMATL" || w.status === "WMAT")) return false;
+      if (statusF === "URGENT" && (isClosedStatus(w.status) || w.priority > 2)) return false;
+      if (q && !`${w.woNum} ${w.site} ${w.desc} ${w.assetNum} ${w.assetDesc} ${w.craft}`.toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => (a.priority || 9) - (b.priority || 9) || b.ageDays - a.ageDays);
+
+    const grid = document.getElementById("shopJobGrid");
+    if (!list.length) {
+      grid.innerHTML = `<div class="muted" style="padding:16px;">No work orders match these filters.</div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(w => {
+      const st = statusInfo(w.status);
+      const priCls = w.priority === 1 ? "pri-1" : w.priority === 2 ? "pri-2" : "pri-3";
+      const showTracker = w.status === "WMATL" || w.status === "WMAT" || !!w.prc;
+      const stage = w.prc ? (w.prc.stage || 2) : 1;
+      const tracker = showTracker ? `
+        <div class="tracker">
+          <div class="tracker-head">
+            <span>PART-TO-WRENCH ${w.prc ? "(" + esc(w.prc.prcNum) + ")" : "(NO PR&C LINKED)"}</span>
+            <span style="color:#fcd34d;">${w.prc ? esc(w.prc.stageLabel) : "Waiting on PR&C"}</span>
+          </div>
+          <div class="steps">
+            <div class="step ${stage >= 1 ? "done" : ""}">1. LOGGED</div>
+            <div class="step ${stage > 2 ? "done" : stage === 2 ? "current" : ""}">2. FUNDED</div>
+            <div class="step ${stage > 3 ? "done" : stage === 3 ? "current" : ""}">3. ORDERED</div>
+            <div class="step ${stage >= 4 ? "done" : ""}">4. RECEIVED</div>
+          </div>
+        </div>` : "";
+      return `
+        <div class="job-card ${priCls}">
+          <div>
+            <div class="job-meta">
+              <span class="pill ${w.priority === 1 ? "pill-red" : w.priority === 2 ? "pill-amber" : ""}">PRI ${w.priority || "?"}</span>
+              <span class="pill ${w.workType === "CM" ? "pill-red" : "pill-green"}">${w.workType === "CM" ? "CM BREAKDOWN" : "PM PLANNED"}</span>
+              <span class="pill pill-${st.tone}">${esc(st.label)}</span>
+              ${w.overdue ? `<span class="pill pill-red">OVERDUE</span>` : ""}
+            </div>
+            <div class="job-title">${esc(w.desc)}</div>
+            <div class="job-sub">
+              <strong style="color:#e4e4e7;">${esc(w.site)}</strong> &bull; ${esc(w.craft || "General")} &bull; <code>${esc(w.woNum)}</code>
+              ${w.assetNum ? ` &bull; <code>${esc(w.assetNum)}</code>` : ""} &bull; Age: ${w.ageDays}d
+            </div>
+          </div>
+          ${tracker}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid var(--border);">
+            <span style="font-family:var(--mono); font-size:11px; color:#71717a;">${esc(w.owi || "MISSING OWI")}</span>
+            <button class="btn btn-sm" data-update-wo="${esc(w.woNum)}">Log 10-Sec Update</button>
+          </div>
+        </div>`;
+    }).join("");
+
+    grid.querySelectorAll("[data-update-wo]").forEach(b => b.addEventListener("click", () => openUpdateModal(b.dataset.updateWo)));
+  }
+
+  function renderManagerView(A) {
+    const drawStuck = (id, items, empty) => {
+      document.getElementById(id).innerHTML = items.length
+        ? items.map(w => `
+            <div class="action-item ${w.priority === 1 ? "sev-red" : "sev-amber"}">
+              <div><strong>${esc(w.site)} &mdash; ${esc(w.woNum)}</strong> (${w.ageDays}d stuck)<br><span class="muted">${esc(w.desc)}</span></div>
+              <span class="pill pill-red">PRI ${w.priority || "?"}</span>
+            </div>`).join("")
+        : `<div class="action-item"><span class="muted">${empty}</span></div>`;
+    };
+    drawStuck("mgrStuckAppr", A.stuckAppr, "Zero tickets stuck in WAPPR > 7 days.");
+    drawStuck("mgrStuckParts", A.stuckParts, "Zero tickets stuck in WMATL > 14 days.");
+
+    document.getElementById("mgrRatioBars").innerHTML = A.sites.map(s => `
+      <div class="bar-row">
+        <div class="bar-label"><span>${esc(s.site)}</span><span style="font-family:var(--mono);">${s.pmPct}% PM (${s.pmTotal}/${s.cmTotal})</span></div>
+        <div class="bar-track"><div class="bar-fill ${s.pmPct >= 65 ? "green" : s.pmPct >= 45 ? "amber" : "red"}" style="width:${s.pmPct}%"></div></div>
+      </div>`).join("");
+
+    const maxC = Math.max(1, ...A.crafts.map(c => c.count));
+    document.getElementById("mgrCraftBars").innerHTML = A.crafts.map(c => `
+      <div class="bar-row">
+        <div class="bar-label"><span>${esc(c.craft)}</span><span style="font-family:var(--mono);">${c.count} Open</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c.count / maxC) * 100)}%"></div></div>
+      </div>`).join("");
+  }
+
+  function renderCoordinatorView(A) {
+    const z = A.hygieneIssues.filter(i => i.type === "ZOMBIE_COMP").length;
+    const g = A.hygieneIssues.filter(i => i.type === "GHOST_INPRG").length;
+    const m = A.hygieneIssues.filter(i => i.type === "MISSING_FIELDS").length;
+    document.getElementById("coordKpis").innerHTML = `
+      <div class="kpi ${A.hygieneScore >= 90 ? "emerald" : A.hygieneScore >= 75 ? "amber" : "red"}">
+        <div class="kpi-label">Data Hygiene Score</div><div class="kpi-val">${A.hygieneScore}%</div><div class="kpi-sub">MSC / RAM audit readiness</div>
+      </div>
+      <div class="kpi ${z ? "amber" : "emerald"}">
+        <div class="kpi-label">Zombie COMP (&gt;30d)</div><div class="kpi-val">${z}</div><div class="kpi-sub">Needs COMP &rarr; CLOSE</div>
+      </div>
+      <div class="kpi ${g ? "red" : "emerald"}">
+        <div class="kpi-label">Ghost INPRG (&gt;60d)</div><div class="kpi-val">${g}</div><div class="kpi-sub">Likely finished, never updated</div>
+      </div>
+      <div class="kpi ${m ? "amber" : "emerald"}">
+        <div class="kpi-label">Missing Key Fields</div><div class="kpi-val">${m}</div><div class="kpi-sub">Missing Asset / Pri / CEFMS OWI</div>
+      </div>`;
+
+    const f = document.getElementById("coordIssueFilter").value;
+    const rows = f === "ALL" ? A.hygieneIssues : A.hygieneIssues.filter(i => i.type === f);
+    document.querySelector("#coordTable tbody").innerHTML = rows.length
+      ? rows.map(r => `
+          <tr>
+            <td><span class="pill ${r.type === "GHOST_INPRG" ? "pill-red" : "pill-amber"}">${esc(r.label)}</span></td>
+            <td><code>${esc(r.wo.woNum)}</code></td>
+            <td><strong>${esc(r.wo.site)}</strong></td>
+            <td>${esc(r.wo.status)}</td>
+            <td style="font-family:var(--mono);">${r.wo.ageDays}d</td>
+            <td>${esc(r.fix)}</td>
+          </tr>`).join("")
+      : `<tr><td colspan="6" style="text-align:center; padding:18px; color:#34d399; font-weight:700;">Zero hygiene issues in this category!</td></tr>`;
+  }
+
+  // =========================================================================
+  // 1-CLICK COMBINED COMMAND PACKET & LOCKMASTER REPORTS (PDF + WORD + TXT)
+  // =========================================================================
+  function buildReportText(type) {
+    const A = computeAnalytics(true);
+    const today = new Date().toISOString().slice(0, 10);
+    const scope = getScopeLabel().toUpperCase();
+
+    const urgentLines = A.urgentCM.length
+      ? A.urgentCM.map(w => `  - ${w.site} | ${w.woNum} [PRI ${w.priority} | ${statusInfo(w.status).label} | ${w.ageDays}d]: ${w.desc}`).join("\n")
+      : "  - None";
+    const pmLines = A.overduePM.length
+      ? A.overduePM.map(w => `  - ${w.site} | ${w.woNum} [Target: ${w.targetDate || "N/A"}]: ${w.desc}`).join("\n")
+      : "  - None (100% Current)";
+    const allParts = A.open.filter(w => w.status === "WMATL" || w.status === "WMAT" || w.prc);
+    const partsLines = allParts.length
+      ? allParts.map(w => `  - ${w.site} | ${w.woNum} | PRI ${w.priority} | Waiting ${w.ageDays}d | ${fmtMoney(w.cost)}\n    Desc: ${w.desc}\n    CEFMS: ${w.prc ? w.prc.prcNum + " — " + w.prc.stageLabel : "UNLINKED — Needs PR&C status check"}`).join("\n")
+      : "  - None";
+    const auditLines = A.hygieneIssues.length
+      ? A.hygieneIssues.map(i => `  - [${i.label}] ${i.wo.site} | ${i.wo.woNum} (${i.wo.status}, ${i.wo.ageDays}d) -> ${i.fix}`).join("\n")
+      : "  - 100% Clean — zero audit flags found.";
+    const badLines = A.badActors.length
+      ? A.badActors.map(a => `  - ${a.site} | ${a.assetNum} (${a.desc}) — ${a.cmCount} CM Breakdowns (${a.openCount} open) | Tracked Spend: ${fmtMoney(a.totalCost)}`).join("\n")
+      : "  - No repeat-offender assets detected.";
+
+    if (type === "COMBINED_PACKET") {
+      const redSites = A.sites.filter(s => s.light === "red").map(s => `${s.site} (${s.reason})`).join("; ") || "None";
+      const ambSites = A.sites.filter(s => s.light === "amber").map(s => `${s.site} (${s.reason})`).join("; ") || "None";
+      return [
+        `U.S. ARMY CORPS OF ENGINEERS — PITTSBURGH DISTRICT (LRP)`,
+        `JI-FEM COMBINED COMMAND & LOCKMASTER BRIEFING PACKET`,
+        `SCOPE: ${scope}   |   DATE: ${today}`,
+        `====================================================================`,
+        `EXECUTIVE SNAPSHOT:`,
+        `  Facilities in Scope: ${A.sites.length}  |  Open Work Orders: ${A.open.length}`,
+        `  Urgent Breakdowns (Pri 1-2 CM): ${A.urgentCM.length}  |  Overdue PMs: ${A.overduePM.length}`,
+        `  Stalled Approvals (>7d): ${A.stuckAppr.length}  |  Stalled Parts (>14d): ${A.stuckParts.length}`,
+        `  FEM Data Hygiene Score: ${A.hygieneScore}%  |  Repeat-Offender Assets: ${A.badActors.length}`,
+        `  Attention (Red): ${redSites}`,
+        `  Watch (Amber): ${ambSites}`,
+        ``,
+        `1. URGENT BREAKDOWNS (PRIORITY 1-2 CM):`,
+        urgentLines,
+        ``,
+        `2. OVERDUE PREVENTIVE MAINTENANCE (PM):`,
+        pmLines,
+        ``,
+        `3. PARTS & CEFMS PR&C ESCALATIONS:`,
+        partsLines,
+        ``,
+        `4. REPEAT-OFFENDER ("BAD ACTOR") EQUIPMENT — REHAB JUSTIFICATION:`,
+        badLines,
+        ``,
+        `5. FEM AUDIT & DATA HYGIENE CLEANUP LIST:`,
+        auditLines
+      ].join("\n");
+    }
+
+    if (type === "LOCKMASTER_WEEKLY") {
+      return [
+        `JI-FEM WEEKLY LOCKMASTER MAINTENANCE SITREP`,
+        `SCOPE: ${scope}   |   DATE: ${today}`,
+        `================================================================`,
+        `SUMMARY: Open WOs: ${A.open.length} | Urgent CM: ${A.urgentCM.length} | Overdue PM: ${A.overduePM.length} | Stuck Appr: ${A.stuckAppr.length} | Stalled Parts: ${A.stuckParts.length} | Hygiene: ${A.hygieneScore}%`,
+        ``, `1. URGENT BREAKDOWNS (PRI 1-2 CM):`, urgentLines,
+        ``, `2. OVERDUE PREVENTIVE MAINTENANCE (PM):`, pmLines,
+        ``, `3. PARTS / CEFMS ESCALATIONS:`, partsLines
+      ].join("\n");
+    }
+    if (type === "PARTS_ESCALATION") {
+      return [`JI-FEM PARTS & CEFMS PR&C ESCALATION REPORT`, `SCOPE: ${scope}   |   DATE: ${today}`, `================================================================`, partsLines].join("\n");
+    }
+    if (type === "AUDIT_CLEANUP") {
+      return [`JI-FEM DATA HYGIENE & AUDIT CLEANUP LIST`, `SCOPE: ${scope}   |   DATE: ${today}   |   SCORE: ${A.hygieneScore}%`, `================================================================`, auditLines].join("\n");
+    }
+    return [`JI-FEM COMMAND REHAB / REPEAT-OFFENDER EQUIPMENT BRIEF`, `SCOPE: ${scope}   |   DATE: ${today}`, `================================================================`, badLines].join("\n");
+  }
+
+  function buildPrintablePacketHtml() {
+    const A = computeAnalytics(true);
+    const today = new Date().toISOString().slice(0, 10);
+    const scope = getScopeLabel();
+    const allParts = A.open.filter(w => w.status === "WMATL" || w.status === "WMAT" || w.prc);
+
+    const tbl = (headers, rowsHtml, empty) => `
+      <table>
+        <thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+        <tbody>${rowsHtml || `<tr><td colspan="${headers.length}" style="text-align:center;color:#555;">${esc(empty)}</td></tr>`}</tbody>
+      </table>`;
+
+    const urgentRows = [...A.urgentCM, ...A.overduePM].map(w => `
+      <tr>
+        <td><b>${esc(w.site)}</b></td>
+        <td>${esc(w.woNum)}</td>
+        <td>PRI ${w.priority} ${w.workType}${w.overdue ? " (OVERDUE)" : ""}</td>
+        <td>${esc(statusInfo(w.status).label)} (${w.ageDays}d)</td>
+        <td>${esc(w.desc)}</td>
+      </tr>`).join("");
+
+    const partRows = allParts.map(w => `
+      <tr>
+        <td><b>${esc(w.site)}</b></td>
+        <td>${esc(w.woNum)}</td>
+        <td>${w.ageDays}d</td>
+        <td>${fmtMoney(w.cost)}</td>
+        <td>${w.prc ? esc(w.prc.prcNum + " — " + w.prc.stageLabel) : "No CEFMS PR&C Linked"}</td>
+        <td>${esc(w.desc)}</td>
+      </tr>`).join("");
+
+    const badRows = A.badActors.map(a => `
+      <tr>
+        <td><b>${esc(a.site)}</b></td>
+        <td>${esc(a.assetNum)}</td>
+        <td>${esc(a.desc)}</td>
+        <td>${a.cmCount} (${a.openCount} open)</td>
+        <td><b>${fmtMoney(a.totalCost)}</b></td>
+      </tr>`).join("");
+
+    const hygRows = A.hygieneIssues.map(i => `
+      <tr>
+        <td><b>${esc(i.label)}</b></td>
+        <td>${esc(i.wo.site)}</td>
+        <td>${esc(i.wo.woNum)}</td>
+        <td>${esc(i.wo.status)} (${i.wo.ageDays}d)</td>
+        <td>${esc(i.fix)}</td>
+      </tr>`).join("");
+
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>JI-FEM Combined Briefing Packet — ${esc(scope)}</title>
+      <style>
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #111; margin: 28px; font-size: 11.5pt; line-height: 1.4; }
+        .hdr { border-bottom: 3px solid #0f2c4c; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .hdr h1 { margin: 0; font-size: 16pt; color: #0f2c4c; }
+        .hdr p { margin: 2px 0 0; font-size: 9.5pt; color: #444; }
+        .kpis { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+        .kpis td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; background: #f8fafc; }
+        .kpis b { display: block; font-size: 15pt; color: #0f2c4c; }
+        h2 { font-size: 11.5pt; text-transform: uppercase; color: #0f2c4c; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin: 18px 0 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 10px; }
+        th { background: #0f2c4c; color: #fff; text-align: left; padding: 6px 8px; }
+        td { border: 1px solid #d7e0ea; padding: 5px 8px; vertical-align: top; }
+        .signoff { margin-top: 24px; border-top: 2px solid #0f2c4c; padding-top: 12px; font-size: 9.5pt; display: flex; justify-content: space-between; }
+        @media print { body { margin: 14px; } }
+      </style></head><body>
+      <div class="hdr">
+        <div>
+          <h1>USACE PITTSBURGH DISTRICT (LRP) &mdash; JI-FEM BRIEFING PACKET</h1>
+          <p><strong>Scope:</strong> ${esc(scope)} &nbsp;|&nbsp; <strong>Facilities:</strong> ${A.sites.length} &nbsp;|&nbsp; <strong>Date:</strong> ${today}</p>
+        </div>
+        <div style="font-size:9pt; color:#555; text-align:right;">GENERATED BY JI-FEM<br>READ-ONLY OVERLAY</div>
+      </div>
+      <table class="kpis"><tr>
+        <td><b>${A.open.length}</b>Open Work Orders</td>
+        <td><b style="color:#b42318;">${A.urgentCM.length}</b>Urgent Breakdowns (CM)</td>
+        <td><b style="color:#b42318;">${A.overduePM.length}</b>Overdue PMs</td>
+        <td><b style="color:#9a5700;">${A.stuckAppr.length + A.stuckParts.length}</b>Stalled (Appr/Parts)</td>
+        <td><b style="color:#146c43;">${A.hygieneScore}%</b>FEM Hygiene Score</td>
+      </tr></table>
+      <h2>1. Urgent Breakdowns &amp; Overdue Critical PMs</h2>
+      ${tbl(["Facility", "WO #", "Type / Pri", "Status / Age", "Description"], urgentRows, "No urgent breakdowns or overdue PMs in this scope.")}
+      <h2>2. Parts &amp; CEFMS PR&amp;C Escalation Status</h2>
+      ${tbl(["Facility", "WO #", "Age", "Est. Cost", "CEFMS PR&C Status", "Description"], partRows, "No open work orders waiting on parts.")}
+      <h2>3. Repeat-Offender (&ldquo;Bad Actor&rdquo;) Equipment &mdash; Rehab Justification</h2>
+      ${tbl(["Facility", "Asset ID", "Equipment", "CM Breakdowns", "Tracked Cost"], badRows, "No repeat-offender assets detected.")}
+      <h2>4. FEM Audit &amp; Data Hygiene Action Items</h2>
+      ${tbl(["Issue", "Facility", "WO #", "Status / Age", "Required Action"], hygRows, "100% Clean — zero audit flags.")}
+      <div class="signoff">
+        <div>Prepared By: ____________________________</div>
+        <div>Lockmaster / OPM Review: ____________________________</div>
+        <div>Date: ${today}</div>
+      </div>
+    </body></html>`;
+  }
+
+  function updateReportPreview() {
+    const type = document.getElementById("repType").value;
+    document.getElementById("repScopeBadge").textContent = "Scope: " + getScopeLabel();
+    document.getElementById("reportPreview").textContent = buildReportText(type);
+  }
+
+  // Wiring
+  function switchView(view) {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.toggle("active", p.id === "view-" + view));
+  }
+  function wireJumpButtons() {
+    document.querySelectorAll("[data-jump]").forEach(el => {
+      el.onclick = () => switchView(el.dataset.jump);
+    });
+  }
+  document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+
+  // 3-Step Cascading Scope Bar listeners
+  document.querySelectorAll("[data-scope-kind]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.scopeKind = btn.dataset.scopeKind;
+      state.scopeBasin = "ALL";
+      state.scopeFacId = "ALL";
+      renderScopeControls();
+      renderAll();
+    });
+  });
+  document.getElementById("scopeFacilitySelect").addEventListener("change", (e) => {
+    state.scopeFacId = e.target.value;
+    if (state.scopeFacId !== "ALL") {
+      const f = LRP_FACILITIES.find(x => x.id === state.scopeFacId);
+      if (f) state.selectedMapFacId = f.id;
+    }
+    renderScopeControls();
+    renderAll();
+  });
+  document.getElementById("btnResetScope").addEventListener("click", () => {
+    state.scopeKind = "ALL";
+    state.scopeBasin = "ALL";
+    state.scopeFacId = "ALL";
+    state.mapIssuesOnly = false;
+    document.getElementById("btnMapIssuesToggle").classList.remove("active");
+    renderScopeControls();
+    renderAll();
+  });
+  document.getElementById("btnMapIssuesToggle").addEventListener("click", (e) => {
+    state.mapIssuesOnly = !state.mapIssuesOnly;
+    e.currentTarget.classList.toggle("active", state.mapIssuesOnly);
+    renderMapView(computeAnalytics(true));
+  });
+
+  ["shopCraftFilter", "shopStatusFilter", "shopSearch"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => renderShopView());
+    document.getElementById(id).addEventListener("change", () => renderShopView());
+  });
+  document.getElementById("coordIssueFilter").addEventListener("change", () => renderCoordinatorView(computeAnalytics(true)));
+
+  // Reports Modal
+  document.getElementById("btnOpenReports").addEventListener("click", () => {
+    updateReportPreview();
+    document.getElementById("reportsModal").classList.add("open");
+  });
+  document.getElementById("btnCloseReports").addEventListener("click", () => document.getElementById("reportsModal").classList.remove("open"));
+  document.getElementById("repType").addEventListener("change", updateReportPreview);
+  document.getElementById("btnCopyReport").addEventListener("click", () => {
+    navigator.clipboard?.writeText(document.getElementById("reportPreview").textContent).then(() => showToast("Report copied to clipboard!"));
+  });
+  document.getElementById("btnDownloadReportTxt").addEventListener("click", () => {
+    const type = document.getElementById("repType").value;
+    downloadText(`JI-FEM_${type}_${new Date().toISOString().slice(0,10)}.txt`, document.getElementById("reportPreview").textContent);
+    showToast("Downloaded report .TXT!");
+  });
+  document.getElementById("btnPrintPdf").addEventListener("click", () => {
+    const win = window.open("", "_blank");
+    if (!win) { showToast("Allow pop-ups to print/save PDF."); return; }
+    win.document.open();
+    win.document.write(buildPrintablePacketHtml());
+    win.document.close();
+    setTimeout(() => win.print(), 300);
+  });
+  document.getElementById("btnDownloadWord").addEventListener("click", () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadText(`JI-FEM_Briefing_Packet_${stamp}.doc`, "\uFEFF" + buildPrintablePacketHtml(), "application/msword;charset=utf-8;");
+    showToast("Downloaded Word (.doc) Briefing Packet!");
+  });
+  document.getElementById("btnQuickBriefCopy").addEventListener("click", () => {
+    navigator.clipboard?.writeText(buildReportText("COMBINED_PACKET")).then(() => showToast("Combined Command Packet copied!"));
+  });
+
+  // Setup Modal
+  document.getElementById("btnOpenSetup").addEventListener("click", () => document.getElementById("setupModal").classList.add("open"));
+  document.getElementById("btnCloseSetup").addEventListener("click", () => document.getElementById("setupModal").classList.remove("open"));
+
+  // Cleanup CSV Export
+  document.getElementById("btnExportFixList").addEventListener("click", () => {
+    const A = computeAnalytics(true);
+    const headers = ["Issue_Type", "WorkOrderNum", "Facility", "Status", "Age_Days", "Description", "Required_Action"];
+    const rows = A.hygieneIssues.map(i => ({
+      Issue_Type: i.label, WorkOrderNum: i.wo.woNum, Facility: i.wo.site,
+      Status: i.wo.status, Age_Days: i.wo.ageDays, Description: i.wo.desc, Required_Action: i.fix
+    }));
+    downloadCSV(`JI-FEM_Audit_Cleanup_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+    showToast("Exported FEM Audit Cleanup CSV!");
+  });
+
+  // 10-Sec Field Update Modal
+  function openUpdateModal(woNum) {
+    const wo = state.workOrders.find(w => w.woNum === woNum);
+    if (!wo) return;
+    state.selectedUpdateWo = wo;
+    document.getElementById("updWoLabel").innerHTML = `<code>${esc(wo.woNum)}</code> &mdash; <strong style="color:#fff;">${esc(wo.site)}</strong>: ${esc(wo.desc)}`;
+    document.getElementById("updNotes").value = "";
+    document.getElementById("updateModal").classList.add("open");
+  }
+  document.getElementById("btnCloseUpdate").addEventListener("click", () => document.getElementById("updateModal").classList.remove("open"));
+  document.getElementById("btnCopyFieldUpdate").addEventListener("click", () => {
+    const wo = state.selectedUpdateWo;
+    if (!wo) return;
+    const msg = `[JI-FEM SHOP UPDATE] ${wo.woNum} | ${wo.site} | Status: ${document.getElementById("updStatus").value} | Labor: ${document.getElementById("updHours").value || 0} hrs | Notes: ${document.getElementById("updNotes").value.trim() || "None"}`;
+    navigator.clipboard?.writeText(msg).then(() => {
+      document.getElementById("updateModal").classList.remove("open");
+      showToast("Shop update copied for Teams / FEM!");
+    });
+  });
+
+  // Data Loader + Auto-Mapper
+  const MAP_FIELDS = [
+    { key: "woNum", label: "Work Order #", rx: /wonum|work.*order|wo.?num|wo.?id/i },
+    { key: "site", label: "Facility / Location", rx: /site|location|facility|lock/i },
+    { key: "desc", label: "Description", rx: /desc|summary|title/i },
+    { key: "workType", label: "Work Type (PM/CM)", rx: /worktype|type/i },
+    { key: "priority", label: "Priority (1-5)", rx: /priority|calcpriority/i },
+    { key: "status", label: "Status", rx: /^status$/i },
+    { key: "assetNum", label: "Asset #", rx: /assetnum|asset/i },
+    { key: "craft", label: "Craft / Trade", rx: /craft|trade|crew|lead/i },
+    { key: "statusDate", label: "Status / Report Date", rx: /statusdate|reportdate|changedate|date/i },
+    { key: "targetDate", label: "Target Finish Date", rx: /targcomp|target|due|schedfinish/i },
+    { key: "owi", label: "CEFMS OWI / Charge Code", rx: /owi|pmbp|charge|wbs|glaccount/i },
+    { key: "cost", label: "Est. / Actual Cost ($)", rx: /cost|amt|amount|total/i }
+  ];
+
+  function buildMapperUI(headers) {
+    document.getElementById("femMapperGrid").innerHTML = MAP_FIELDS.map(f => {
+      const guess = headers.find(h => f.rx.test(h)) || "";
+      const opts = `<option value="">(Not in file)</option>` + headers.map(h => `<option value="${esc(h)}" ${h === guess ? "selected" : ""}>${esc(h)}</option>`).join("");
+      return `<div><label>${esc(f.label)}</label><select data-map-key="${f.key}">${opts}</select></div>`;
+    }).join("");
+    document.getElementById("mapperSection").classList.remove("hidden");
+  }
+
+  document.getElementById("btnOpenData").addEventListener("click", () => document.getElementById("dataModal").classList.add("open"));
+  document.getElementById("btnCloseData").addEventListener("click", () => document.getElementById("dataModal").classList.remove("open"));
+  document.getElementById("femFileInput").addEventListener("change", e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      state.pendingFemCSV = { name: f.name, ...parseCSV(ev.target.result) };
+      document.getElementById("femDropBox").classList.add("loaded");
+      document.getElementById("femFileLabel").textContent = `Loaded ${f.name} (${state.pendingFemCSV.data.length} rows)`;
+      buildMapperUI(state.pendingFemCSV.headers);
+    };
+    r.readAsText(f);
+  });
+  document.getElementById("cefmsFileInput").addEventListener("change", e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      state.pendingCefmsCSV = { name: f.name, ...parseCSV(ev.target.result) };
+      document.getElementById("cefmsDropBox").classList.add("loaded");
+      document.getElementById("cefmsFileLabel").textContent = `Loaded ${f.name} (${state.pendingCefmsCSV.data.length} rows)`;
+    };
+    r.readAsText(f);
+  });
+
+  function mapCefmsRows(parsed) {
+    if (!parsed || !parsed.data.length) return [];
+    const h = parsed.headers;
+    const prcCol = h.find(x => /prc|doc|po.?num/i.test(x)) || h[0];
+    const descCol = h.find(x => /desc|text|remark|wo/i.test(x)) || h[1] || h[0];
+    const amtCol = h.find(x => /amt|amount|oblig|cost/i.test(x));
+    const recCol = h.find(x => /receiv/i.test(x));
+    const oblCol = h.find(x => /oblig/i.test(x));
+    return parsed.data.map(row => {
+      let stage = 2, stageLabel = "Funded in CEFMS";
+      if (recCol && row[recCol]) { stage = 4; stageLabel = "Received (" + row[recCol] + ")"; }
+      else if (oblCol && row[oblCol]) { stage = 3; stageLabel = "Ordered (" + row[oblCol] + ")"; }
+      return { prcNum: row[prcCol] || "PR&C", text: row[descCol] || "", stage, stageLabel, amount: amtCol ? Number(String(row[amtCol]).replace(/[^0-9.\-]/g, "")) || 0 : 0 };
+    });
+  }
+
+  document.getElementById("btnApplyData").addEventListener("click", () => {
+    if (!state.pendingFemCSV) return;
+    const map = {};
+    document.querySelectorAll("[data-map-key]").forEach(s => map[s.dataset.mapKey] = s.value);
+    const femRows = state.pendingFemCSV.data.map((row, idx) => ({
+      woNum: (map.woNum && row[map.woNum]) || ("WO-" + (idx + 1)),
+      site: (map.site && row[map.site]) || "District Facility",
+      desc: (map.desc && row[map.desc]) || "(No description)",
+      workType: String((map.workType && row[map.workType]) || "CM").toUpperCase().startsWith("P") ? "PM" : "CM",
+      priority: parseInt((map.priority && row[map.priority]) || "3", 10) || 3,
+      status: String((map.status && row[map.status]) || "APPR").trim().toUpperCase(),
+      assetNum: (map.assetNum && row[map.assetNum]) || "",
+      assetDesc: (map.desc && row[map.desc]) || "",
+      craft: (map.craft && row[map.craft]) || "General",
+      statusDate: (map.statusDate && row[map.statusDate]) || "",
+      targetDate: (map.targetDate && row[map.targetDate]) || "",
+      owi: (map.owi && row[map.owi]) || "",
+      cost: map.cost ? Number(String(row[map.cost]).replace(/[^0-9.\-]/g, "")) || 0 : 0
+    }));
+    loadDataset(femRows, mapCefmsRows(state.pendingCefmsCSV), `LIVE CSV: ${state.pendingFemCSV.name} (${femRows.length} WOs)`);
+    document.getElementById("dataModal").classList.remove("open");
+    showToast(`Loaded ${femRows.length} live FEM work orders!`);
+  });
+
+  document.getElementById("btnRestoreDemo").addEventListener("click", () => {
+    const d = buildDemoData();
+    loadDataset(d.fem, d.cefms, "LRP DEMO DATA • READ-ONLY OVERLAY");
+    document.getElementById("dataModal").classList.remove("open");
+    showToast("Restored LRP demo dataset.");
+  });
+
+  async function boot() {
+    const d = buildDemoData();
+    loadDataset(d.fem, d.cefms, "LRP DEMO DATA • READ-ONLY OVERLAY");
+    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+      try {
+        const resFem = await fetch("./fem_latest.csv", { cache: "no-store" });
+        if (resFem.ok) {
+          const parsedFem = parseCSV(await resFem.text());
+          let parsedCefms = null;
+          try {
+            const resC = await fetch("./cefms_latest.csv", { cache: "no-store" });
+            if (resC.ok) parsedCefms = parseCSV(await resC.text());
+          } catch (_) {}
+          if (parsedFem.data.length > 0) {
+            state.pendingFemCSV = { name: "fem_latest.csv", ...parsedFem };
+            state.pendingCefmsCSV = parsedCefms ? { name: "cefms_latest.csv", ...parsedCefms } : null;
+            buildMapperUI(parsedFem.headers);
+            document.getElementById("btnApplyData").click();
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

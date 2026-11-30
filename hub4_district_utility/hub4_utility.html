@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USACE District Helper — Spreadsheet Combiner &amp; Rulebook Finder</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --border: #d8e0ea;
+    --border-strong: #b6c4d6;
+    --text: #162231;
+    --text-muted: #516175;
+    --navy: #0f2c4c;
+    --navy-light: #1a4370;
+    --accent: #1d63b8;
+    --accent-hover: #164f94;
+    --accent-soft: #e9f2fc;
+    --green: #146c43;
+    --green-soft: #e7f6ee;
+    --green-border: #a3d9bc;
+    --amber: #995800;
+    --amber-soft: #fff6e5;
+    --amber-border: #f2cf8d;
+    --red: #b42318;
+    --red-soft: #fef2f2;
+    --red-border: #f5b5b0;
+    --radius: 12px;
+    --shadow: 0 2px 10px rgba(15, 44, 76, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Header */
+  .topbar {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    color: #fff;
+    padding: 20px 24px 18px;
+    border-bottom: 4px solid #c99700;
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand p {
+    margin: 4px 0 0;
+    font-size: 0.92rem;
+    color: #d6e4f5;
+  }
+  .trust-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    color: #eefbf3;
+    font-weight: 500;
+  }
+  .trust-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #34d399;
+    flex-shrink: 0;
+  }
+
+  /* Main container */
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 20px 48px;
+  }
+
+  /* Safety Banner */
+  .safety-banner {
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    color: #0e4c2f;
+    border-radius: var(--radius);
+    padding: 13px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 0.92rem;
+  }
+  .safety-icon {
+    font-size: 1.2rem;
+    line-height: 1.2;
+    flex-shrink: 0;
+  }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tab-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tab-btn.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(15, 44, 76, 0.18);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .card-title {
+    margin: 0 0 6px;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--navy);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .muted { color: var(--text-muted); font-size: 0.92rem; margin: 0; }
+
+  /* Quick Intro Bar inside Combiner */
+  .intro-box {
+    background: var(--accent-soft);
+    border: 1px solid #c5dcf8;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .intro-box p {
+    margin: 0;
+    font-size: 0.93rem;
+    color: #13355c;
+    max-width: 760px;
+  }
+
+  /* Buttons */
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { background: #9db8d9; cursor: not-allowed; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-success:hover { background: #0f5635; }
+  .btn-outline { background: #fff; border-color: var(--border-strong); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
+
+  /* Upload Grid */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .drop-zone {
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface-soft);
+    padding: 22px 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .drop-zone.loaded {
+    border-style: solid;
+    border-color: var(--green-border);
+    background: var(--green-soft);
+  }
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .drop-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--navy);
+    margin-bottom: 4px;
+  }
+  .drop-sub {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+  }
+  .file-status {
+    margin-top: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--green);
+  }
+
+  /* Alert message */
+  .alert {
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    margin-top: 12px;
+    display: none;
+  }
+  .alert.show { display: block; }
+  .alert-warn { background: var(--amber-soft); border: 1px solid var(--amber-border); color: var(--amber); }
+  .alert-err { background: var(--red-soft); border: 1px solid var(--red-border); color: var(--red); }
+
+  /* Step 2 Controls */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-top: 14px;
+  }
+  label.field-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  select, input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-size: 0.93rem;
+    background: #fff;
+    color: var(--text);
+  }
+  select:focus, input[type="text"]:focus {
+    outline: 2px solid #93c5fd;
+    border-color: var(--accent);
+  }
+  .sample-preview {
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    background: var(--surface-soft);
+    padding: 6px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Plain-English Join Mode Cards */
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .mode-option {
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: #fff;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .mode-option:hover { border-color: var(--accent); }
+  .mode-option.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .mode-option input { margin-top: 3px; }
+  .mode-title { font-weight: 700; font-size: 0.93rem; color: var(--navy); }
+  .mode-desc { font-size: 0.83rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* Smart Match Toggle */
+  .toggle-row {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .toggle-row input { margin-top: 4px; width: 17px; height: 17px; cursor: pointer; }
+  .toggle-row strong { color: var(--navy); }
+
+  /* Stats & Results */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin: 14px 0 16px;
+  }
+  .stat-card {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+  .stat-val { font-size: 1.45rem; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .stat-card.good { background: var(--green-soft); border-color: var(--green-border); }
+  .stat-card.good .stat-val { color: var(--green); }
+  .stat-card.warn { background: var(--amber-soft); border-color: var(--amber-border); }
+  .stat-card.warn .stat-val { color: var(--amber); }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    max-height: 440px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    padding: 10px 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e8edf3;
+    white-space: nowrap;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  tbody tr:nth-child(even) { background: #f9fbfd; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+  .badge-match { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+  .badge-miss { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+
+  /* Regs Finder */
+  .search-bar-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .search-bar-row input { flex: 1; min-width: 240px; }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+  .cat-pill {
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cat-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .reg-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+  .reg-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .reg-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .reg-num {
+    font-weight: 800;
+    font-size: 0.98rem;
+    color: var(--navy);
+  }
+  .reg-cat {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .reg-badge-new {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green);
+    border: 1px solid var(--green-border);
+    margin-left: 6px;
+  }
+  .reg-badge-lrp {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--amber-soft);
+    color: var(--amber);
+    border: 1px solid var(--amber-border);
+    margin-left: 6px;
+  }
+  .catalog-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 12px 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+  .catalog-strip strong { color: var(--navy); }
+  .reg-title {
+    font-weight: 700;
+    font-size: 0.94rem;
+    color: var(--text);
+    margin: 4px 0 3px;
+  }
+  .reg-desc {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 0;
+  }
+  .reg-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #edf1f6;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  /* Guide Tab */
+  .usecase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .usecase-card {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .usecase-card h4 {
+    margin: 0 0 6px;
+    color: var(--navy);
+    font-size: 0.98rem;
+  }
+  .usecase-card p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+  .example-compare {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .code-chip {
+    font-family: Consolas, Menlo, monospace;
+    background: #eef3f9;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 0.85rem;
+    color: var(--navy);
+  }
+  ol.plain-steps {
+    padding-left: 20px;
+    margin: 10px 0 0;
+  }
+  ol.plain-steps li {
+    margin-bottom: 8px;
+    font-size: 0.93rem;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>USACE District Helper</h1>
+      <p>Combine two spreadsheets without broken Excel formulas &bull; Search official USACE rulebooks in seconds</p>
+    </div>
+    <div class="trust-pill">
+      <span class="trust-dot"></span>
+      <span>100% Private &bull; Runs Only in Your Browser</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Plain-English Data Safety Promise -->
+  <div class="safety-banner">
+    <div class="safety-icon" aria-hidden="true">&#128274;</div>
+    <div>
+      <strong>Your original files are 100% safe and never changed.</strong>
+      This tool only <em>reads</em> the files you choose, matches them in your computer's temporary memory, and lets you download a <strong>brand-new combined file</strong>. Nothing is sent to the internet, and your original spreadsheets stay completely untouched.
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="combiner" role="tab" aria-selected="true">
+      &#128202; Spreadsheet Combiner
+    </button>
+    <button class="tab-btn" data-tab="regs" role="tab" aria-selected="false">
+      &#128218; USACE Rulebook Finder (ER / EM)
+    </button>
+    <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false">
+      &#10067; How It Works &amp; Everyday Examples
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       TAB 1: SPREADSHEET COMBINER
+       ========================================================= -->
+  <section id="tab-combiner" class="panel active">
+
+    <div class="intro-box">
+      <p>
+        <strong>What this does:</strong> Have two spreadsheets from different systems (like CEFMS and P2, or RMS and a tracking list) that you need to combine? Drop both files below. It automatically handles messy IDs like <span class="code-chip">W912P8-24-C-0012</span> vs <span class="code-chip">W912P824C0012</span> without changing your original data.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" id="btnLoadDemo">&#9889; Try With Sample USACE Files</button>
+        <button class="btn btn-outline btn-sm" id="btnReset">Start Over</button>
+      </div>
+    </div>
+
+    <!-- STEP 1: CHOOSE FILES -->
+    <div class="card">
+      <h2 class="card-title"><span class="step-badge">1</span> Choose Your Two Spreadsheets (CSV Files)</h2>
+      <p class="muted">Drag and drop your files into the boxes below, or click a box to browse. <em>(Using an Excel .xlsx file? In Excel, click <strong>File &rarr; Save As &rarr; CSV</strong> first.)</em></p>
+
+      <div class="upload-grid">
+        <div class="drop-zone" id="drop1">
+          <input type="file" id="file1" accept=".csv,.tsv,.txt">
+          <div class="drop-title">File 1: Your Main Spreadsheet</div>
+          <div class="drop-sub">Example: Your P2 schedule, RMS list, or main tracker</div>
+          <div class="file-status" id="status1">Click or drop a CSV file here</div>
+        </div>
+
+        <div class="drop-zone" id="drop2">
+          <input type="file" id="file2" accept=".csv,.tsv,.txt">
+          <div class="drop-title">File 2: The Info You Want to Add</div>
+          <div class="drop-sub">Example: Your CEFMS funding report, FEM parts list, or lookup table</div>
+          <div class="file-status" id="status2">Click or drop a CSV file here</div>
+        </div>
+      </div>
+
+      <div class="alert alert-warn" id="fileAlert"></div>
+    </div>
+
+    <!-- STEP 2: PICK MATCHING COLUMNS -->
+    <div class="card hidden" id="step2Card">
+      <h2 class="card-title"><span class="step-badge">2</span> Tell Us Which Column Matches Between Both Files</h2>
+      <p class="muted">Pick the column that identifies the same item in both spreadsheets (such as Contract Number, Project ID, Work Order #, or Asset ID).</p>
+
+      <div class="form-grid">
+        <div>
+          <label class="field-label" for="col1">Matching Column in File 1 (<span id="name1Label">File 1</span>)</label>
+          <select id="col1"></select>
+          <div class="sample-preview" id="preview1">Sample values will appear here...</div>
+        </div>
+        <div>
+          <label class="field-label" for="col2">Matching Column in File 2 (<span id="name2Label">File 2</span>)</label>
+          <select id="col2"></select>
+          <div class="sample-preview" id="preview2">Sample values will appear here...</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <label class="field-label">What should go into your new combined file?</label>
+        <div class="mode-grid" id="modeGrid">
+          <label class="mode-option selected" data-mode="left">
+            <input type="radio" name="joinMode" value="left" checked>
+            <div>
+              <div class="mode-title">Keep ALL rows from File 1 (Recommended)</div>
+              <div class="mode-desc">Like Excel VLOOKUP — keeps your whole File 1 list and adds matching columns from File 2 next to it.</div>
+            </div>
+          </label>
+          <label class="mode-option" data-mode="inner">
+            <input type="radio" name="joinMode" value="inner">
+            <div>
+              <div class="mode-title">ONLY rows found in BOTH files</div>
+              <div class="mode-desc">Gives you a clean list of only the items that successfully matched in both spreadsheets.</div>
+            </div>
+          </label>
+          <label class="mode-option" data-mode="unmatched">
+            <input type="radio" name="joinMode" value="unmatched">
+            <div>
+              <div class="mode-title">ONLY rows that did NOT match</div>
+              <div class="mode-desc">Great for catching typos, missing contracts, or items in File 1 that are missing from File 2.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <input type="checkbox" id="smartMatch" checked>
+        <div>
+          <strong>Smart ID Matching (Recommended):</strong> Automatically matches IDs even if one file has dashes, extra spaces, different capitalization, or leading zeros (for example, <span class="code-chip">W912P8-24-C-0012</span> will match <span class="code-chip">w912p824c0012</span>, and <span class="code-chip">00412</span> will match <span class="code-chip">412</span>). <em>Your original text is preserved in the downloaded file.</em>
+        </div>
+      </label>
+
+      <div style="margin-top: 16px;">
+        <button class="btn btn-primary" id="btnCombine">&#10024; Combine Into New File</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: PREVIEW & DOWNLOAD -->
+    <div class="card hidden" id="step3Card">
+      <h2 class="card-title"><span class="step-badge">3</span> Review &amp; Download Your Brand-New Combined File</h2>
+      <p class="muted">Check the summary below. Remember: your original files were not touched — clicking Download creates a new spreadsheet.</p>
+
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="alert alert-warn" id="multiMatchAlert"></div>
+
+      <div class="action-row">
+        <button class="btn btn-success" id="btnDownloadAll">&#11015;&#65039; Download New Combined CSV (Excel-Ready)</button>
+        <button class="btn btn-outline" id="btnDownloadUnmatched">&#128269; Download Unmatched Rows Only</button>
+        <input type="text" id="tableFilter" placeholder="Filter preview rows..." style="max-width: 260px; margin-left: auto;">
+      </div>
+
+      <div class="table-wrap">
+        <table id="resultTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="muted" id="previewNote" style="margin-top: 8px; font-size: 0.83rem;"></p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAB 2: SELF-HEALING USACE RULEBOOK FINDER
+       ========================================================= -->
+  <section id="tab-regs" class="panel">
+    <div class="card">
+      <h2 class="card-title">&#128218; Self-Healing USACE &amp; Pittsburgh District (LRP) Rulebook Finder</h2>
+      <p class="muted">
+        Don't remember the exact regulation number? Type plain words like <strong>"safety"</strong>, <strong>"weather delay"</strong>, <strong>"levee"</strong>, <strong>"408"</strong>, <strong>"DD 1354"</strong>, <strong>"dredging"</strong>, or <strong>"lock"</strong>. Automatically merges any updated HQ catalog (<span class="code-chip">usace_catalog.json</span>) and local Pittsburgh District SOPs (<span class="code-chip">lrp_guidance.csv</span>), and safely falls back to built-in rules if offline.
+      </p>
+
+      <div class="catalog-strip">
+        <div id="catalogStatusText">Loading catalog layers...</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+            &#128194; Load Local LRP CSV
+            <input type="file" id="lrpCsvUpload" accept=".csv,.tsv,.txt" style="display:none;">
+          </label>
+          <button type="button" class="btn btn-outline btn-sm" id="btnDownloadLrpTemplate">&#11015;&#65039; LRP CSV Template</button>
+        </div>
+      </div>
+
+      <div class="search-bar-row">
+        <input type="text" id="regSearch" placeholder="Search by plain-English topic or number (e.g., safety, weather, levee, dam, CPARS, 385-1-1, LRP)...">
+        <button class="btn btn-outline" id="btnClearReg">Clear</button>
+      </div>
+
+      <div class="pill-row" id="regCats"></div>
+
+      <p class="muted" id="regCount" style="margin-bottom: 12px; font-size: 0.86rem;"></p>
+      <div class="reg-list" id="regList"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAB 3: HOW IT WORKS & EVERYDAY EXAMPLES
+       ========================================================= -->
+  <section id="tab-guide" class="panel">
+    <div class="card">
+      <h2 class="card-title">&#128161; Why This Tool Exists (In Plain English)</h2>
+      <p style="margin-top: 6px;">
+        Across USACE, our computer systems (CEFMS, P2, RMS 3.0, FEM/Maximo, REMIS, PIEE) don't talk to each other automatically. People end up exporting two spreadsheets and fighting Excel <span class="code-chip">VLOOKUP</span> formulas that break because one system uses dashes and the other doesn't — or spending 20 minutes hunting for an Engineering Regulation number.
+      </p>
+      <p style="margin-bottom: 0;">
+        <strong>USACE District Helper</strong> puts both fixes in one zero-install web page that runs completely inside your browser.
+      </p>
+
+      <div class="example-compare">
+        <div class="usecase-card">
+          <h4>&#10060; Why Excel VLOOKUP Fails</h4>
+          <p>
+            CEFMS writes: <span class="code-chip">W912P824C0012</span><br>
+            RMS writes: <span class="code-chip">W912P8-24-C-0012</span><br>
+            Excel sees them as completely different text and gives you <strong>#N/A</strong> errors.
+          </p>
+        </div>
+        <div class="usecase-card" style="background: var(--green-soft); border-color: var(--green-border);">
+          <h4>&#9989; What This Tool Does Instead</h4>
+          <p>
+            Behind the scenes, it ignores dashes, spaces, and extra leading zeros to find the match — then builds a <strong>brand-new combined spreadsheet</strong> while keeping your original files and original text untouched.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">&#127919; 5 Everyday USACE Use Cases</h2>
+      <div class="usecase-grid">
+        <div class="usecase-card">
+          <h4>1. Project Managers (P2 + CEFMS)</h4>
+          <p>Combine a <strong>P2 schedule export</strong> with a <strong>CEFMS funding balance report</strong> on Project ID or WBS Code in 5 seconds before a Project Review Board.</p>
+        </div>
+        <div class="usecase-card">
+          <h4>2. Construction CORs &amp; QARs (RMS + CEFMS)</h4>
+          <p>Match an <strong>RMS contractor progress report</strong> against <strong>CEFMS payments</strong> on Contract Number — even when one has dashes and the other doesn't.</p>
+        </div>
+        <div class="usecase-card">
+          <h4>3. Lock &amp; Dam Operations (FEM + CEFMS)</h4>
+          <p>Pair <strong>FEM/Maximo work orders</strong> with <strong>purchase request / budget spreadsheets</strong> to see which repair parts are funded vs. still waiting.</p>
+        </div>
+        <div class="usecase-card">
+          <h4>4. Real Estate &amp; Closeout (REMIS + RMS)</h4>
+          <p>Match <strong>REMIS facility records</strong> with <strong>closeout or maintenance lists</strong> by Asset ID / RPIUD and instantly list any unmatched records that need cleanup.</p>
+        </div>
+        <div class="usecase-card">
+          <h4>5. New Hires, Safety &amp; Admin (Rulebook Finder)</h4>
+          <p>Look up the exact <strong>ER or EM number</strong> for Safety, Section 408, Weather Delays, Dam Safety, or NEPA in 2 seconds without clicking through slow menus.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">&#128221; How to Save Any Excel File as a CSV (Takes 10 Seconds)</h2>
+      <p class="muted">If your report came out as an Excel file (<span class="code-chip">.xlsx</span>) instead of a <span class="code-chip">.csv</span>:</p>
+      <ol class="plain-steps">
+        <li>Open your spreadsheet in Microsoft Excel.</li>
+        <li>Click <strong>File &rarr; Save As</strong>.</li>
+        <li>Under <em>Save as type</em>, choose <strong>CSV (Comma delimited) (*.csv)</strong> and click <strong>Save</strong>.</li>
+        <li>Come back here, drop the CSV file into Step 1, and combine! <em>(Your original .xlsx file stays untouched.)</em></li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // =========================================================================
+  // 1. TAB NAVIGATION
+  // =========================================================================
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const panels = {
+    combiner: document.getElementById("tab-combiner"),
+    regs: document.getElementById("tab-regs"),
+    guide: document.getElementById("tab-guide")
+  };
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+      tabBtns.forEach(b => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      });
+      Object.keys(panels).forEach(k => {
+        panels[k].classList.toggle("active", k === target);
+      });
+    });
+  });
+
+  // =========================================================================
+  // 2. ROBUST BUILT-IN CSV / TSV PARSER (ZERO EXTERNAL DEPENDENCIES)
+  // =========================================================================
+  function detectDelimiter(text) {
+    const firstLine = (text.split(/\r?\n/)[0] || "");
+    const tabs = (firstLine.match(/\t/g) || []).length;
+    const commas = (firstLine.match(/,/g) || []).length;
+    return tabs > commas ? "\t" : ",";
+  }
+
+  function parseCSV(rawText) {
+    // Strip UTF-8 BOM if present
+    const text = rawText.replace(/^\uFEFF/, "");
+    const delim = detectDelimiter(text);
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i + 1];
+
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          field += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === delim) {
+          row.push(field.trim());
+          field = "";
+        } else if (ch === "\r" && next === "\n") {
+          row.push(field.trim());
+          rows.push(row);
+          row = [];
+          field = "";
+          i++;
+        } else if (ch === "\n" || ch === "\r") {
+          row.push(field.trim());
+          rows.push(row);
+          row = [];
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+    }
+    if (field.length > 0 || row.length > 0) {
+      row.push(field.trim());
+      rows.push(row);
+    }
+
+    // Remove completely empty trailing rows
+    const cleanRows = rows.filter(r => r.some(cell => cell !== ""));
+    if (cleanRows.length < 2) {
+      return { headers: cleanRows[0] || [], data: [] };
+    }
+
+    // Ensure unique header names
+    const rawHeaders = cleanRows[0];
+    const seen = {};
+    const headers = rawHeaders.map((h, idx) => {
+      const base = h || ("Column_" + (idx + 1));
+      if (!seen[base]) {
+        seen[base] = 1;
+        return base;
+      }
+      seen[base]++;
+      return base + "_" + seen[base];
+    });
+
+    const data = [];
+    for (let r = 1; r < cleanRows.length; r++) {
+      const obj = {};
+      for (let c = 0; c < headers.length; c++) {
+        obj[headers[c]] = cleanRows[r][c] !== undefined ? cleanRows[r][c] : "";
+      }
+      data.push(obj);
+    }
+    return { headers, data };
+  }
+
+  function toCSV(headers, rows) {
+    const escapeCell = (val) => {
+      const str = val === null || val === undefined ? "" : String(val);
+      if (/[",\r\n]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    };
+    const lines = [headers.map(escapeCell).join(",")];
+    for (const r of rows) {
+      lines.push(headers.map(h => escapeCell(r[h])).join(","));
+    }
+    return "\uFEFF" + lines.join("\r\n"); // UTF-8 BOM for clean Excel open
+  }
+
+  function downloadFile(filename, content) {
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // =========================================================================
+  // 3. SPREADSHEET COMBINER STATE & LOGIC
+  // =========================================================================
+  const state = {
+    file1: null, // { name, headers, data }
+    file2: null,
+    mergedHeaders: [],
+    mergedRows: [],
+    unmatchedRows: []
+  };
+
+  const els = {
+    drop1: document.getElementById("drop1"),
+    drop2: document.getElementById("drop2"),
+    file1: document.getElementById("file1"),
+    file2: document.getElementById("file2"),
+    status1: document.getElementById("status1"),
+    status2: document.getElementById("status2"),
+    fileAlert: document.getElementById("fileAlert"),
+    step2Card: document.getElementById("step2Card"),
+    step3Card: document.getElementById("step3Card"),
+    col1: document.getElementById("col1"),
+    col2: document.getElementById("col2"),
+    name1Label: document.getElementById("name1Label"),
+    name2Label: document.getElementById("name2Label"),
+    preview1: document.getElementById("preview1"),
+    preview2: document.getElementById("preview2"),
+    smartMatch: document.getElementById("smartMatch"),
+    btnCombine: document.getElementById("btnCombine"),
+    btnLoadDemo: document.getElementById("btnLoadDemo"),
+    btnReset: document.getElementById("btnReset"),
+    statsGrid: document.getElementById("statsGrid"),
+    multiMatchAlert: document.getElementById("multiMatchAlert"),
+    btnDownloadAll: document.getElementById("btnDownloadAll"),
+    btnDownloadUnmatched: document.getElementById("btnDownloadUnmatched"),
+    tableFilter: document.getElementById("tableFilter"),
+    resultTable: document.getElementById("resultTable"),
+    previewNote: document.getElementById("previewNote")
+  };
+
+  function showFileAlert(msg) {
+    if (!msg) {
+      els.fileAlert.classList.remove("show");
+      els.fileAlert.textContent = "";
+      return;
+    }
+    els.fileAlert.textContent = msg;
+    els.fileAlert.classList.add("show");
+  }
+
+  function normalizeKey(val, smart) {
+    const raw = (val === null || val === undefined ? "" : String(val)).trim();
+    if (!smart) return raw;
+    // Ignore case, dashes, spaces, underscores, slashes, and leading zeros on pure numbers
+    let clean = raw.toUpperCase().replace(/[\s\-_\/\.]+/g, "");
+    if (/^\d+$/.test(clean)) {
+      clean = clean.replace(/^0+(?=\d)/, "");
+    }
+    return clean;
+  }
+
+  function guessBestColumn(headers) {
+    const patterns = [
+      /contract/i, /project.*id/i, /p2/i, /work.*order|wo.?num|wo.?id/i,
+      /rpiud/i, /clin/i, /wbs/i, /fwi/i, /asset/i, /id$/i, /num/i
+    ];
+    for (const pat of patterns) {
+      const found = headers.find(h => pat.test(h));
+      if (found) return found;
+    }
+    return headers[0] || "";
+  }
+
+  function updateColumnPreview(slot) {
+    const fileObj = slot === 1 ? state.file1 : state.file2;
+    const selectEl = slot === 1 ? els.col1 : els.col2;
+    const previewEl = slot === 1 ? els.preview1 : els.preview2;
+    if (!fileObj) return;
+    const col = selectEl.value;
+    const samples = fileObj.data.slice(0, 4).map(r => r[col]).filter(Boolean);
+    previewEl.textContent = samples.length
+      ? "Examples: " + samples.join("  |  ")
+      : "No sample values in first few rows";
+  }
+
+  function handleLoadedCSV(slot, filename, text) {
+    showFileAlert("");
+    const parsed = parseCSV(text);
+    if (!parsed.headers.length || !parsed.data.length) {
+      showFileAlert("Could not find rows in '" + filename + "'. Make sure it is a standard CSV file with a header row.");
+      return;
+    }
+
+    if (slot === 1) {
+      state.file1 = { name: filename, headers: parsed.headers, data: parsed.data };
+      els.drop1.classList.add("loaded");
+      els.status1.textContent = "Loaded: " + filename + " (" + parsed.data.length.toLocaleString() + " rows, " + parsed.headers.length + " columns)";
+    } else {
+      state.file2 = { name: filename, headers: parsed.headers, data: parsed.data };
+      els.drop2.classList.add("loaded");
+      els.status2.textContent = "Loaded: " + filename + " (" + parsed.data.length.toLocaleString() + " rows, " + parsed.headers.length + " columns)";
+    }
+
+    if (state.file1 && state.file2) {
+      populateStep2();
+    }
+  }
+
+  function readUploadedFile(slot, file) {
+    if (!file) return;
+    if (/\.xlsx?$/i.test(file.name)) {
+      showFileAlert(
+        "'" + file.name + "' is an Excel workbook (.xlsx). In Excel, click File -> Save As -> CSV (Comma delimited), then drop the CSV file here! (Your original Excel file stays untouched.)"
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => handleLoadedCSV(slot, file.name, e.target.result);
+    reader.onerror = () => showFileAlert("Could not read '" + file.name + "'. Please try again.");
+    reader.readAsText(file);
+  }
+
+  function wireDropZone(dropEl, inputEl, slot) {
+    inputEl.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        readUploadedFile(slot, e.target.files[0]);
+      }
+    });
+    dropEl.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropEl.classList.add("dragover");
+    });
+    dropEl.addEventListener("dragleave", () => dropEl.classList.remove("dragover"));
+    dropEl.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropEl.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        readUploadedFile(slot, e.dataTransfer.files[0]);
+      }
+    });
+  }
+
+  wireDropZone(els.drop1, els.file1, 1);
+  wireDropZone(els.drop2, els.file2, 2);
+
+  function populateStep2() {
+    els.name1Label.textContent = state.file1.name;
+    els.name2Label.textContent = state.file2.name;
+
+    els.col1.innerHTML = state.file1.headers.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join("");
+    els.col2.innerHTML = state.file2.headers.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join("");
+
+    els.col1.value = guessBestColumn(state.file1.headers);
+    els.col2.value = guessBestColumn(state.file2.headers);
+
+    updateColumnPreview(1);
+    updateColumnPreview(2);
+    els.step2Card.classList.remove("hidden");
+    els.step3Card.classList.add("hidden");
+  }
+
+  els.col1.addEventListener("change", () => updateColumnPreview(1));
+  els.col2.addEventListener("change", () => updateColumnPreview(2));
+
+  // Join mode card styling
+  document.querySelectorAll(".mode-option").forEach(opt => {
+    opt.addEventListener("click", () => {
+      document.querySelectorAll(".mode-option").forEach(o => o.classList.remove("selected"));
+      opt.classList.add("selected");
+      opt.querySelector("input").checked = true;
+    });
+  });
+
+  function runCombine() {
+    if (!state.file1 || !state.file2) return;
+
+    const key1 = els.col1.value;
+    const key2 = els.col2.value;
+    const smart = els.smartMatch.checked;
+    const mode = document.querySelector('input[name="joinMode"]:checked').value;
+
+    // Build lookup map from File 2 (supports multiple matching rows cleanly)
+    const map2 = new Map();
+    let multiKeyCount = 0;
+    for (const row2 of state.file2.data) {
+      const k = normalizeKey(row2[key2], smart);
+      if (!k) continue;
+      if (!map2.has(k)) {
+        map2.set(k, [row2]);
+      } else {
+        if (map2.get(k).length === 1) multiKeyCount++;
+        map2.get(k).push(row2);
+      }
+    }
+
+    // Build output headers without overwriting File 1 columns
+    const f1Headers = state.file1.headers;
+    const f1Set = new Set(f1Headers);
+    const f2ColMap = []; // { orig, out }
+    for (const h2 of state.file2.headers) {
+      if (h2 === key2 && f1Set.has(h2)) continue; // Avoid exact duplicate join key
+      const outName = f1Set.has(h2) ? ("File2_" + h2) : h2;
+      f2ColMap.push({ orig: h2, out: outName });
+    }
+
+    const outHeaders = ["Match_Status", ...f1Headers, ...f2ColMap.map(c => c.out)];
+    const mergedRows = [];
+    const unmatchedRows = [];
+    let matchedF1Count = 0;
+    let unmatchedF1Count = 0;
+
+    for (const row1 of state.file1.data) {
+      const k = normalizeKey(row1[key1], smart);
+      const matches = k ? map2.get(k) : null;
+
+      if (matches && matches.length > 0) {
+        matchedF1Count++;
+        if (mode === "left" || mode === "inner") {
+          for (const row2 of matches) {
+            const combined = { Match_Status: "MATCHED" };
+            for (const h1 of f1Headers) combined[h1] = row1[h1];
+            for (const c of f2ColMap) combined[c.out] = row2[c.orig];
+            mergedRows.push(combined);
+          }
+        }
+      } else {
+        unmatchedF1Count++;
+        const missRow = { Match_Status: "NOT FOUND IN FILE 2" };
+        for (const h1 of f1Headers) missRow[h1] = row1[h1];
+        for (const c of f2ColMap) missRow[c.out] = "";
+        unmatchedRows.push(missRow);
+
+        if (mode === "left" || mode === "unmatched") {
+          mergedRows.push(missRow);
+        }
+      }
+    }
+
+    state.mergedHeaders = outHeaders;
+    state.mergedRows = mergedRows;
+    state.unmatchedRows = unmatchedRows;
+
+    renderResults(matchedF1Count, unmatchedF1Count, multiKeyCount);
+  }
+
+  function renderResults(matchedCount, unmatchedCount, multiKeyCount) {
+    const totalF1 = state.file1.data.length;
+    const pct = totalF1 ? Math.round((matchedCount / totalF1) * 100) : 0;
+
+    els.statsGrid.innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Rows in File 1</div>
+        <div class="stat-val">${totalF1.toLocaleString()}</div>
+      </div>
+      <div class="stat-card good">
+        <div class="stat-label">Matched Successfully</div>
+        <div class="stat-val">${matchedCount.toLocaleString()} (${pct}%)</div>
+      </div>
+      <div class="stat-card ${unmatchedCount > 0 ? "warn" : "good"}">
+        <div class="stat-label">Not Found in File 2</div>
+        <div class="stat-val">${unmatchedCount.toLocaleString()}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rows in New File</div>
+        <div class="stat-val">${state.mergedRows.length.toLocaleString()}</div>
+      </div>
+    `;
+
+    if (multiKeyCount > 0) {
+      els.multiMatchAlert.textContent =
+        "Note: " + multiKeyCount + " ID(s) appeared multiple times in File 2. Unlike Excel VLOOKUP (which silently drops extra rows), we kept all matching rows in your new file.";
+      els.multiMatchAlert.classList.add("show");
+    } else {
+      els.multiMatchAlert.classList.remove("show");
+    }
+
+    els.btnDownloadUnmatched.classList.toggle("hidden", state.unmatchedRows.length === 0);
+    els.tableFilter.value = "";
+    renderTablePreview("");
+    els.step3Card.classList.remove("hidden");
+    els.step3Card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderTablePreview(filterText) {
+    const q = filterText.trim().toLowerCase();
+    const filtered = q
+      ? state.mergedRows.filter(r => state.mergedHeaders.some(h => String(r[h] || "").toLowerCase().includes(q)))
+      : state.mergedRows;
+
+    const maxPreview = 100;
+    const shown = filtered.slice(0, maxPreview);
+
+    const thead = els.resultTable.querySelector("thead");
+    const tbody = els.resultTable.querySelector("tbody");
+
+    thead.innerHTML = "<tr>" + state.mergedHeaders.map(h => `<th>${escapeHtml(h)}</th>`).join("") + "</tr>";
+
+    if (shown.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${state.mergedHeaders.length}" style="text-align:center; padding:20px; color:#64748b;">No matching rows to display.</td></tr>`;
+    } else {
+      tbody.innerHTML = shown.map(row => {
+        return "<tr>" + state.mergedHeaders.map(h => {
+          const val = row[h] || "";
+          if (h === "Match_Status") {
+            const cls = val === "MATCHED" ? "badge-match" : "badge-miss";
+            return `<td><span class="badge ${cls}">${escapeHtml(val)}</span></td>`;
+          }
+          return `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+        }).join("") + "</tr>";
+      }).join("");
+    }
+
+    els.previewNote.textContent = filtered.length > maxPreview
+      ? `Showing first ${maxPreview} of ${filtered.length.toLocaleString()} rows. All ${state.mergedRows.length.toLocaleString()} rows will be included when you click Download.`
+      : `Showing all ${filtered.length.toLocaleString()} rows.`;
+  }
+
+  els.btnCombine.addEventListener("click", runCombine);
+  els.tableFilter.addEventListener("input", (e) => renderTablePreview(e.target.value));
+
+  els.btnDownloadAll.addEventListener("click", () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadFile(`USACE_Combined_${stamp}.csv`, toCSV(state.mergedHeaders, state.mergedRows));
+  });
+
+  els.btnDownloadUnmatched.addEventListener("click", () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadFile(`USACE_Unmatched_Review_${stamp}.csv`, toCSV(state.mergedHeaders, state.unmatchedRows));
+  });
+
+  els.btnReset.addEventListener("click", () => {
+    state.file1 = null;
+    state.file2 = null;
+    state.mergedHeaders = [];
+    state.mergedRows = [];
+    state.unmatchedRows = [];
+    els.file1.value = "";
+    els.file2.value = "";
+    els.drop1.classList.remove("loaded");
+    els.drop2.classList.remove("loaded");
+    els.status1.textContent = "Click or drop a CSV file here";
+    els.status2.textContent = "Click or drop a CSV file here";
+    els.step2Card.classList.add("hidden");
+    els.step3Card.classList.add("hidden");
+    showFileAlert("");
+  });
+
+  // Sample Demo Data (Shows off messy dashes & leading zeros!)
+  els.btnLoadDemo.addEventListener("click", () => {
+    const demoFile1 = [
+      "Contract_Number,Project_Name,Division,QAR_Physical_Pct_Complete,Target_Finish",
+      "W912P8-24-C-0012,Emsworth Lock Gate Rehab,Operations,78%,2026-12-15",
+      "W912P8-24-C-0045,Monongahela Lock 4 Concrete Repair,Construction,52%,2027-03-30",
+      "W912P8-25-C-0008,Dashields Dam Pier Stabilization,Operations,35%,2027-06-01",
+      "W912P8-25-C-0019,Allegheny Dredging Reach 2,Navigation,95%,2026-11-30",
+      "W912P8-25-C-0099,Kinzua Spillway Inspection,Dam Safety,10%,2027-09-15"
+    ].join("\n");
+
+    const demoFile2 = [
+      "CONTRACT_NUM,Contractor_Name,CEFMS_Obligated_Amt,CEFMS_Expended_Amt,Remaining_Balance",
+      "W912P824C0012,RiverWorks Marine LLC,$4250000,$3100000,$1150000",
+      "w912p824c0045,Keystone Heavy Civil Inc,$6800000,$4950000,$1850000",
+      "W912P8 25 C 0008,Three Rivers Structural,$2900000,$980000,$1920000",
+      "W912P825C0019,Ohio Valley Dredging Co,$1450000,$1420000,$30000"
+    ].join("\n");
+
+    handleLoadedCSV(1, "Sample_RMS_Schedule.csv", demoFile1);
+    handleLoadedCSV(2, "Sample_CEFMS_Funding.csv", demoFile2);
+    runCombine();
+  });
+
+  // =========================================================================
+  // 4. OFFLINE USACE RULEBOOK (ER / EM / EP) FINDER
+  // =========================================================================
+  const USACE_REGS = [
+    // Safety
+    { num: "EM 385-1-1", cat: "Safety", title: "Safety and Health Requirements Manual", desc: "The master USACE safety rulebook for all construction, lock/dam ops, fall protection, diving, cranes, and contractor safety plans (APP/AHA).", tags: "safety osha fall protection crane diving aha app hazard" },
+    { num: "ER 385-1-40", cat: "Safety", title: "Safety and Occupational Health — Accident Reporting & Investigation", desc: "Rules for reporting workplace injuries, near-misses, property damage, and Boards of Investigation.", tags: "accident injury mishap report investigation" },
+    { num: "ER 385-1-99", cat: "Safety", title: "USACE Safety and Occupational Health Program", desc: "District-level safety management, inspections, and compliance responsibilities.", tags: "safety program inspection compliance" },
+
+    // Locks, Dams, Navigation & Flood Risk
+    { num: "ER 1110-2-1156", cat: "Locks, Dams & Water", title: "Safety of Dams — Policy and Procedures", desc: "Core dam safety policy, risk assessments, periodic inspections, and emergency action plans (EAPs).", tags: "dam safety risk inspection eap spillway" },
+    { num: "ER 1130-2-520", cat: "Locks, Dams & Water", title: "Navigation and Dredging Operations and Maintenance Policies", desc: "How USACE operates and maintains navigation locks, dams, channels, and dredging projects.", tags: "navigation lock dam dredging o&m channel maintenance" },
+    { num: "ER 1130-2-530", cat: "Locks, Dams & Water", title: "Flood Control Operations and Maintenance Policies", desc: "Operating rules for flood-risk management reservoirs, levees, and floodwall systems.", tags: "flood control reservoir levee o&m" },
+    { num: "ER 1110-2-240", cat: "Locks, Dams & Water", title: "Water Control Management", desc: "Governs water control plans, guide curves, reservoir releases, and drought/flood regulation.", tags: "water control guide curve release hydrology pool elevation" },
+    { num: "ER 1165-2-216", cat: "Locks, Dams & Water", title: "Policy and Procedural Guidance for Processing Requests to Alter USACE Civil Works Projects (Section 408)", desc: "Required whenever a town, utility, or private entity wants to cross, modify, or build near a federal levee, dam, or channel.", tags: "section 408 levee crossing permit alteration" },
+    { num: "ER 500-1-1", cat: "Locks, Dams & Water", title: "Civil Emergency Management Program", desc: "Flood fighting, PL 84-99 levee rehabilitation, Emergency Operations Center (EOC), and disaster response.", tags: "emergency eoc flood fight pl 84-99 disaster sitrep" },
+    { num: "EM 1110-2-1913", cat: "Locks, Dams & Water", title: "Design and Construction of Levees", desc: "Engineering manual for levee embankments, seepage, slope stability, and inspections.", tags: "levee embankment seepage floodwall design" },
+    { num: "EM 1110-2-2602", cat: "Locks, Dams & Water", title: "Planning and Design of Navigation Locks", desc: "Technical design guidance for navigation lock chambers, miter gates, and filling/emptying systems.", tags: "lock miter gate chamber navigation design" },
+    { num: "EM 1110-2-1003", cat: "Locks, Dams & Water", title: "Hydrographic Surveying", desc: "Standards for river channel depth surveys (eHydro), multibeam sonar, and dredging payment surveys.", tags: "ehydro survey depth channel hydrographic dredging" },
+    { num: "EM 1110-2-1612", cat: "Locks, Dams & Water", title: "Ice Engineering", desc: "Managing river ice jams, frazil ice at locks/dams, winter navigation, and ice control structures.", tags: "ice jam winter freeze lock gate frazil" },
+
+    // Construction, Contracting & QA/QC
+    { num: "ER 1180-1-6", cat: "Construction & Contracting", title: "Construction Quality Management", desc: "Defines Contractor Quality Control (CQC), Government Quality Assurance (QA), 3-phase inspections, and RMS workflows.", tags: "cqc qa qar quality rms inspection construction" },
+    { num: "ER 415-1-10", cat: "Construction & Contracting", title: "Contractor Submittal Procedures", desc: "Rules for managing shop drawings, ENG Form 4025 transmittals, and review timelines.", tags: "submittal 4025 shop drawing rms transmittal" },
+    { num: "ER 415-1-11", cat: "Construction & Contracting", title: "Biddability, Constructibility, Operability, Environmental, and Sustainability (BCOES) Reviews", desc: "Mandatory pre-award design reviews before advertising a construction contract.", tags: "bcoes review rta design award construction" },
+    { num: "ER 415-1-15", cat: "Construction & Contracting", title: "Construction Time Extensions for Weather", desc: "Exact method for calculating abnormal weather delays using NOAA climate norms vs. contractor claims.", tags: "weather delay time extension noaa rain claim mod" },
+    { num: "ER 415-1-17", cat: "Construction & Contracting", title: "Construction Contractor Performance Evaluations (CPARS)", desc: "Policies and procedures for evaluating construction contractor performance and submitting reports into CPARS.", tags: "cpars evaluation contractor performance rms construction" },
+    { num: "UFC 1-300-08", cat: "Construction & Contracting", title: "Criteria for Transfer and Acceptance of DoD Real Property (DD Form 1354)", desc: "Standard DoD/USACE procedures for preparing Draft, Interim, and Final DD Form 1354 real property turnover packages.", tags: "dd 1354 closeout turnover real property remis rpuid ufc" },
+    { num: "EP 415-1-261", cat: "Construction & Contracting", title: "Quality Assurance Representative's Guide", desc: "Practical field handbook for QARs inspecting active construction sites and writing daily reports.", tags: "qar field inspector daily report construction" },
+    { num: "EP 715-1-7", cat: "Construction & Contracting", title: "Architect-Engineer Contracting in USACE", desc: "Guide for procuring and managing A-E design contracts, negotiations, and CPARS evaluations.", tags: "ae contracting cpars negotiation" },
+    { num: "ER 1110-1-12", cat: "Construction & Contracting", title: "Quality Management", desc: "District Quality Control (DQC), Agency Technical Review (ATR), and engineering review standards.", tags: "dqc atr quality review engineering" },
+
+    // Project Management & Finance
+    { num: "ER 5-1-11", cat: "Project Mgmt & Finance", title: "USACE Business Process", desc: "The foundational rulebook for Project Management Plans (PMP), Project Delivery Teams (PDT), and P2.", tags: "pmp pdt p2 project management business process" },
+    { num: "ER 37-1-30", cat: "Project Mgmt & Finance", title: "Accounting and Reporting (CEFMS)", desc: "Financial management, obligations, expenditures, labor charging, and Unliquidated Obligations (ULOs).", tags: "cefms finance money budget ulo obligation labor code timecard" },
+    { num: "ER 1105-2-100", cat: "Project Mgmt & Finance", title: "Planning Guidance Notebook", desc: "Master guide for Civil Works feasibility studies, benefit-cost ratios, and project authorization.", tags: "planning feasibility study bcr civil works" },
+    { num: "ER 1110-2-1302", cat: "Project Mgmt & Finance", title: "Civil Works Cost Engineering", desc: "Independent Government Estimates (IGEs), cost risk analysis, and total project cost summaries.", tags: "cost estimate ige budget civil works" },
+    { num: "ER 11-2-240", cat: "Project Mgmt & Finance", title: "Civil Works Activities — Construction and Design", desc: "Budget execution, reprogramming, and Civil Works program controls.", tags: "civil works budget execution funding" },
+
+    // Environmental & Regulatory
+    { num: "ER 200-2-2", cat: "Environmental & Regs", title: "Procedures for Implementing NEPA", desc: "Environmental Assessments (EA), Environmental Impact Statements (EIS), and Categorical Exclusions.", tags: "nepa ea eis environmental compliance" },
+    { num: "ER 1130-2-540", cat: "Environmental & Regs", title: "Environmental Stewardship Operations and Maintenance Policies", desc: "Managing natural resources, forests, invasive species, and wildlife on USACE project lands.", tags: "environmental stewardship forest wildlife invasive species" },
+    { num: "ER 1145-2-303", cat: "Environmental & Regs", title: "Regulatory Program (Section 404 / Section 10 Permits)", desc: "Wetlands and waters-of-the-US permitting procedures under the Clean Water Act and Rivers & Harbors Act.", tags: "404 permit wetlands regulatory orm2" },
+
+    // Real Estate & Recreation
+    { num: "ER 405-1-12", cat: "Real Estate & Rec", title: "Real Estate Handbook", desc: "Acquiring easements, rights-of-entry (ROE), LERRDs, leases, and managing REMIS records.", tags: "real estate easement roe lerrd remis land" },
+    { num: "ER 1130-2-550", cat: "Real Estate & Rec", title: "Recreation Operations and Maintenance Policies", desc: "Managing USACE campgrounds, boat ramps, day-use parks, visitor safety, and recreation fees.", tags: "recreation park ranger campground boat ramp lake" },
+    { num: "ER 1130-2-500", cat: "Real Estate & Rec", title: "Partners and Support (Work Management Policies)", desc: "Facility maintenance management (FEM/Maximo), asset inventories, and work order prioritization.", tags: "fem maximo maintenance work order asset" }
+  ];
+
+  let activeCat = "All";
+  let activeRegs = USACE_REGS.map(r => ({ ...r, source: "CORE", updatedAt: null, pdfUrl: null }));
+  const catalogMeta = {
+    hqSyncedAt: null,
+    hqCount: 0,
+    lrpCount: 0
+  };
+
+  const regSearch = document.getElementById("regSearch");
+  const regCats = document.getElementById("regCats");
+  const regList = document.getElementById("regList");
+  const regCount = document.getElementById("regCount");
+  const btnClearReg = document.getElementById("btnClearReg");
+  const catalogStatusText = document.getElementById("catalogStatusText");
+  const lrpCsvUpload = document.getElementById("lrpCsvUpload");
+  const btnDownloadLrpTemplate = document.getElementById("btnDownloadLrpTemplate");
+
+  function isRecentDate(dateStr) {
+    if (!dateStr) return false;
+    const t = Date.parse(dateStr);
+    if (isNaN(t)) return false;
+    const days = (Date.now() - t) / (1000 * 60 * 60 * 24);
+    return days >= -7 && days <= 90;
+  }
+
+  function mergeRegList(baseList, incomingList) {
+    const byKey = new Map();
+    for (const item of baseList) {
+      byKey.set(normalizeKey(item.num, true), { ...item });
+    }
+    for (const inc of incomingList) {
+      if (!inc.num) continue;
+      const k = normalizeKey(inc.num, true);
+      const existing = byKey.get(k);
+      if (existing) {
+        byKey.set(k, {
+          ...existing,
+          title: inc.title || existing.title,
+          desc: inc.desc || existing.desc,
+          cat: inc.cat || existing.cat,
+          tags: [existing.tags, inc.tags].filter(Boolean).join(" "),
+          pdfUrl: inc.pdfUrl || existing.pdfUrl,
+          updatedAt: inc.updatedAt || existing.updatedAt,
+          source: inc.source || existing.source
+        });
+      } else {
+        byKey.set(k, {
+          num: inc.num,
+          cat: inc.cat || "General USACE",
+          title: inc.title || inc.num,
+          desc: inc.desc || "",
+          tags: inc.tags || "",
+          pdfUrl: inc.pdfUrl || null,
+          updatedAt: inc.updatedAt || null,
+          source: inc.source || "HQ_LIVE"
+        });
+      }
+    }
+    return Array.from(byKey.values());
+  }
+
+  function updateCatalogStatus() {
+    const parts = [`<strong>${activeRegs.length}</strong> searchable publications`];
+    if (catalogMeta.hqSyncedAt) {
+      parts.push(`HQ Auto-Catalog synced <strong>${escapeHtml(catalogMeta.hqSyncedAt)}</strong>`);
+    } else {
+      parts.push(`Built-in offline HQ core (zero-404 live lookup)`);
+    }
+    if (catalogMeta.lrpCount > 0) {
+      parts.push(`<strong>+${catalogMeta.lrpCount}</strong> Pittsburgh District (LRP) local items`);
+    }
+    catalogStatusText.innerHTML = parts.join(" &bull; ");
+  }
+
+  function ingestLrpCsvText(csvText) {
+    const parsed = parseCSV(csvText);
+    if (!parsed.data.length) return 0;
+    const mapped = parsed.data.map(row => ({
+      num: row.Pub_Number || row.Number || row.ID || row.num || "",
+      cat: row.Category || row.cat || "LRP Local Guidance",
+      title: row.Title || row.title || "",
+      desc: row.Description || row.Summary || row.desc || "",
+      tags: row.Keywords || row.Tags || row.tags || "lrp pittsburgh local",
+      pdfUrl: row.Direct_URL || row.PDF_URL || row.URL || row.Link || null,
+      updatedAt: row.Effective_Date || row.Date || row.updatedAt || null,
+      source: "LRP_LOCAL"
+    })).filter(r => r.num || r.title);
+
+    if (mapped.length > 0) {
+      activeRegs = mergeRegList(activeRegs, mapped);
+      catalogMeta.lrpCount = mapped.length;
+      updateCatalogStatus();
+      renderCatPills();
+      renderRegs();
+    }
+    return mapped.length;
+  }
+
+  async function initSelfHealingCatalogs() {
+    // Only attempt relative fetch when served over http/https (SharePoint Teams or Web);
+    // local file:// opens cleanly with built-in offline core + manual Load Local LRP CSV button.
+    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+      // Layer 1: Optional auto-updated HQ USACE JSON catalog in same folder
+      try {
+        const res = await fetch("./usace_catalog.json", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          const items = Array.isArray(json) ? json : (Array.isArray(json.publications) ? json.publications : []);
+          if (items.length > 0) {
+            activeRegs = mergeRegList(activeRegs, items.map(it => ({ ...it, source: "HQ_LIVE" })));
+            catalogMeta.hqCount = items.length;
+            catalogMeta.hqSyncedAt = (json && json.updatedAt) ? String(json.updatedAt).slice(0, 10) : "Live";
+          }
+        }
+      } catch (_) {
+        // Silent self-healing fallback to built-in core
+      }
+
+      // Layer 2: Optional Pittsburgh District (LRP) living CSV in same SharePoint/Teams folder
+      try {
+        const resLrp = await fetch("./lrp_guidance.csv", { cache: "no-store" });
+        if (resLrp.ok) {
+          const txt = await resLrp.text();
+          ingestLrpCsvText(txt);
+        }
+      } catch (_) {
+        // Silent fallback if no local LRP CSV is present
+      }
+    }
+    updateCatalogStatus();
+    renderCatPills();
+    renderRegs();
+  }
+
+  lrpCsvUpload.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const count = ingestLrpCsvText(ev.target.result);
+      if (count === 0) {
+        alert("Could not find rows in that CSV. Click 'LRP CSV Template' to see the expected columns.");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  btnDownloadLrpTemplate.addEventListener("click", () => {
+    const templateHeaders = ["Pub_Number", "Category", "Title", "Description", "Keywords", "Direct_URL", "Effective_Date"];
+    const templateRows = [
+      {
+        Pub_Number: "LRP-PORTAL",
+        Category: "LRP Local Guidance",
+        Title: "Pittsburgh District (LRP) Official Website",
+        Description: "Main Pittsburgh District hub for news, navigation, flood risk, and public notices.",
+        Keywords: "lrp pittsburgh district home",
+        Direct_URL: "https://www.lrp.usace.army.mil/",
+        Effective_Date: ""
+      },
+      {
+        Pub_Number: "LRP-SOP-01",
+        Category: "LRP Local Guidance",
+        Title: "Example: Local Pittsburgh District SOP or Memo",
+        Description: "Replace this row with any internal SharePoint link or local District policy. Save as lrp_guidance.csv in the same Teams folder.",
+        Keywords: "lrp local sop memo safety ops",
+        Direct_URL: "",
+        Effective_Date: new Date().toISOString().slice(0, 10)
+      }
+    ];
+    downloadFile("lrp_guidance.csv", toCSV(templateHeaders, templateRows));
+  });
+
+  function renderCatPills() {
+    const hasRecent = activeRegs.some(r => isRecentDate(r.updatedAt));
+    const hasLrp = activeRegs.some(r => r.source === "LRP_LOCAL");
+    const baseCats = Array.from(new Set(activeRegs.map(r => r.cat)));
+    const categories = ["All"];
+    if (hasRecent) categories.push("Recently Updated (90d)");
+    if (hasLrp && !baseCats.includes("LRP Local Guidance")) categories.push("LRP Local Only");
+    categories.push(...baseCats);
+
+    regCats.innerHTML = categories.map(c =>
+      `<button class="cat-pill ${c === activeCat ? "active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+    ).join("");
+    regCats.querySelectorAll(".cat-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        activeCat = pill.dataset.cat;
+        renderCatPills();
+        renderRegs();
+      });
+    });
+  }
+
+  function renderRegs() {
+    const q = regSearch.value.trim().toLowerCase();
+    const matches = activeRegs.filter(r => {
+      if (activeCat === "Recently Updated (90d)") {
+        if (!isRecentDate(r.updatedAt)) return false;
+      } else if (activeCat === "LRP Local Only") {
+        if (r.source !== "LRP_LOCAL") return false;
+      } else if (activeCat !== "All" && r.cat !== activeCat) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = (r.num + " " + r.title + " " + r.desc + " " + r.tags + " " + r.cat).toLowerCase();
+      return q.split(/\s+/).every(word => hay.includes(word));
+    });
+
+    regCount.textContent = `Showing ${matches.length} of ${activeRegs.length} searchable publications`;
+
+    if (matches.length === 0) {
+      regList.innerHTML = `<div class="usecase-card" style="grid-column:1/-1;">No matching publication in the quick index. <a href="https://www.publications.usace.army.mil/" target="_blank" rel="noopener">Open the official USACE Publications website &rarr;</a></div>`;
+      return;
+    }
+
+    function getOfficialCollectionUrl(pubNum) {
+      if (/^UFC\b/i.test(pubNum)) return "https://www.wbdg.org/ffc/dod/unified-facilities-criteria-ufc";
+      if (/^EM\b/i.test(pubNum)) return "https://www.publications.usace.army.mil/USACE-Publications/Engineer-Manuals/";
+      if (/^EP\b/i.test(pubNum)) return "https://www.publications.usace.army.mil/USACE-Publications/Engineer-Pamphlets/";
+      return "https://www.publications.usace.army.mil/USACE-Publications/Engineer-Regulations/";
+    }
+
+    regList.innerHTML = matches.map(r => {
+      const portalUrl = getOfficialCollectionUrl(r.num);
+      const searchDomain = /^UFC\b/i.test(r.num) ? "site:wbdg.org" : "site:publications.usace.army.mil";
+      const pdfLookupUrl = "https://www.google.com/search?q=" + encodeURIComponent(`${searchDomain} "${r.num}"`);
+      const isNew = isRecentDate(r.updatedAt);
+      const isLrp = r.source === "LRP_LOCAL";
+
+      const badges =
+        (isLrp ? `<span class="reg-badge-lrp">LRP LOCAL</span>` : "") +
+        (isNew ? `<span class="reg-badge-new">NEW</span>` : "");
+
+      const actionButtons = r.pdfUrl
+        ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(r.pdfUrl)}" target="_blank" rel="noopener">Open Direct Link &#8599;</a>`
+        : `<a class="btn btn-outline btn-sm open-portal-btn" data-pub="${escapeHtml(r.num)}" href="${portalUrl}" target="_blank" rel="noopener">USACE Portal &#8599;</a>
+           <a class="btn btn-primary btn-sm" href="${pdfLookupUrl}" target="_blank" rel="noopener">Find PDF &#8599;</a>`;
+
+      return `
+        <div class="reg-card">
+          <div>
+            <div class="reg-top">
+              <div><span class="reg-num">${escapeHtml(r.num)}</span>${badges}</div>
+              <span class="reg-cat">${escapeHtml(r.cat)}</span>
+            </div>
+            <div class="reg-title">${escapeHtml(r.title)}</div>
+            <p class="reg-desc">${escapeHtml(r.desc)}${r.updatedAt ? ` <em style="color:#64748b;">(Updated: ${escapeHtml(r.updatedAt)})</em>` : ""}</p>
+          </div>
+          <div class="reg-footer">
+            <button type="button" class="btn btn-outline btn-sm copy-pub-btn" data-pub="${escapeHtml(r.num)}">Copy #</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${actionButtons}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    regList.querySelectorAll(".copy-pub-btn, .open-portal-btn").forEach(el => {
+      el.addEventListener("click", () => {
+        const pub = el.dataset.pub;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(pub).catch(() => {});
+        }
+        if (el.classList.contains("copy-pub-btn")) {
+          const orig = el.textContent;
+          el.textContent = "Copied!";
+          setTimeout(() => { el.textContent = orig; }, 1200);
+        }
+      });
+    });
+  }
+
+  regSearch.addEventListener("input", renderRegs);
+  btnClearReg.addEventListener("click", () => {
+    regSearch.value = "";
+    activeCat = "All";
+    renderCatPills();
+    renderRegs();
+  });
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  initSelfHealingCatalogs();
+})();
+</script>
+</body>
+</html>

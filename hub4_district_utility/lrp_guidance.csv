@@ -1,0 +1,5 @@
+Pub_Number,Category,Title,Description,Keywords,Direct_URL,Effective_Date
+LRP-PORTAL,LRP Local Guidance,Pittsburgh District (LRP) Official Website,"Main Pittsburgh District hub for navigation, flood risk management, recreation, and public notices.","lrp pittsburgh district home portal",https://www.lrp.usace.army.mil/,
+LRP-WATER,LRP Local Guidance,Pittsburgh District Water Management,"Official LRP river stages, reservoir pool elevations, outflows, and flood-control reports.","lrp water management reservoir river pool",https://www.lrp.usace.army.mil/Missions/Water-Management/,
+LRP-NTNI,LRP Local Guidance,USACE Notices to Navigation Interests (NTNI),"Official navigation notices, lock closures, and channel restrictions for LRP locks and dams.","ntni lock closure navigation notice lrp",https://ndc.ops.usace.army.mil/ords/f?p=107:1,
+LRP-SOP-TEMPLATE,LRP Local Guidance,Add Your Own LRP SOP or Commander Memo Here,"Open this lrp_guidance.csv in Excel, add a row with your internal SharePoint link, and save — Hub 4 picks it up automatically with zero code changes.","lrp local sop memo template sharepoint",,2026-11-30
