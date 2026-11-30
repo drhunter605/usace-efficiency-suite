@@ -2374,6 +2374,19 @@
     showToast("Cleared saved API key.");
   });
 
+  // Close any modal on backdrop click or Escape key
+  document.querySelectorAll(".modal-backdrop").forEach(bd => {
+    bd.addEventListener("click", e => {
+      if (e.target === bd) { window.speechSynthesis?.cancel(); bd.classList.remove("open"); }
+    });
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      window.speechSynthesis?.cancel();
+      document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+    }
+  });
+
   boot();
 })();
 </script>

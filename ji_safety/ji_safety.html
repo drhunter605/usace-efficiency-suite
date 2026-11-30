@@ -485,10 +485,13 @@
             <h2>&#127891; Crew Training &amp; Cert Expiry Radar</h2>
             <p class="muted">Red = Expired (Pull From Task) &bull; Amber = Expiring &le;30d &bull; Green = Current.</p>
           </div>
-          <label class="btn btn-blue btn-sm" style="cursor:pointer;">
-            Load Cert CSV
-            <input type="file" id="certCsvInput" accept=".csv,.tsv,.txt" style="display:none;">
-          </label>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnCertTemplate">CSV Template</button>
+            <label class="btn btn-blue btn-sm" style="cursor:pointer;">
+              Load Cert CSV
+              <input type="file" id="certCsvInput" accept=".csv,.tsv,.txt" style="display:none;">
+            </label>
+          </div>
         </div>
         <div class="table-wrap">
           <table class="dark" id="certTable">
@@ -1368,11 +1371,59 @@
     showToast("Cleared saved API key.");
   });
 
+  // Local persistence so LOTO, Certs & Near-Misses survive browser refresh (F5)
+  const SAFETY_STORE_KEY = "ji_safety_local_state_v1";
+  function saveSafetyLocal() {
+    try {
+      localStorage.setItem(SAFETY_STORE_KEY, JSON.stringify({
+        lotoList: state.lotoList, certs: state.certs, nearMisses: state.nearMisses
+      }));
+    } catch (_) {}
+  }
+  function loadSafetyLocal() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAFETY_STORE_KEY) || "null");
+      if (saved && Array.isArray(saved.lotoList)) state.lotoList = saved.lotoList;
+      if (saved && Array.isArray(saved.certs)) state.certs = saved.certs;
+      if (saved && Array.isArray(saved.nearMisses)) state.nearMisses = saved.nearMisses;
+    } catch (_) {}
+  }
+
+  document.getElementById("btnCertTemplate").addEventListener("click", () => {
+    const csv = "\uFEFFEmployee,Facility,Certification,Expires_YYYY_MM_DD\r\n" +
+      "J. Smith,Emsworth L&D,LOTO Authorized (ER 385-1-31),2027-06-30\r\n" +
+      "M. Jones,Montgomery L&D,CPR / First Aid / AED,2027-03-15\r\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const u = URL.createObjectURL(blob); const a = document.createElement("a");
+    a.href = u; a.download = "LRP_Training_Certs_Template.csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(u), 1000);
+    showToast("Downloaded Training Cert CSV Template!");
+  });
+
+  // Close modal on backdrop click or Escape key
+  document.querySelectorAll(".modal-backdrop").forEach(bd => {
+    bd.addEventListener("click", e => {
+      if (e.target === bd) { window.speechSynthesis?.cancel(); bd.classList.remove("open"); }
+    });
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      window.speechSynthesis?.cancel();
+      document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+    }
+  });
+
+  // Auto-save whenever LOTO, Certs, or Near-Misses change
+  const _origRenderAll = renderAll;
+  renderAll = function () { saveSafetyLocal(); _origRenderAll(); };
+
   // Boot
+  loadSafetyLocal();
   document.getElementById("ahaDate").value = new Date().toISOString().slice(0, 10);
   renderScopeBar();
   renderHazardToggles();
-  renderAll();
+  _origRenderAll();
 })();
 </script>
 </body>
