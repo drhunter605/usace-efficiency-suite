@@ -963,11 +963,14 @@
 <div class="modal-backdrop" id="genAiModal">
   <div class="modal">
     <div class="modal-head">
-      <h3>&#10024; GenAI.mil Command Assistant (Screen-Aware + Voice)</h3>
+      <div>
+        <h3>&#10024; GenAI.mil Command Assistant (Screen-Aware + App Actions + Voice)</h3>
+        <div id="aiContextStatus" style="font-family:var(--mono); font-size:11px; color:var(--emerald); margin-top:2px;">Context: Built-in LRP Playbook Loaded &bull; Mode: Offline Smart Brief</div>
+      </div>
       <button class="btn btn-sm" id="btnCloseGenAi">Close</button>
     </div>
     <p class="muted" style="margin-bottom:10px;">
-      Automatically reads whatever scope &amp; data is currently on screen. Ask a question below, use a 1-click prompt, listen with <strong>Read Aloud</strong>, send directly to <strong>GenAI.mil</strong>, or connect your IL5 API key locally (stored only in your browser, never in GitHub).
+      Automatically armed with the full <strong>JI-FEM LRP Playbook</strong> + whatever scope &amp; data is on screen. Ask questions, get step-by-step help using JI-FEM, click <strong>AI Action Buttons</strong> to drive the app, listen with <strong>Read Aloud</strong>, or connect your IL5 API key locally.
     </p>
 
     <div class="chip-bar" id="aiQuickChips">
@@ -975,20 +978,23 @@
       <button class="map-chip" data-ai-q="Write a persuasive 2-paragraph Rehab & Component Renewal budget justification memo for Division leadership based on our repeat-offender Bad-Actor assets.">Rehab Budget Memo</button>
       <button class="map-chip" data-ai-q="Draft a short, plain-English Friday email from the Lockmaster summarizing urgent breakdowns, overdue PMs, and stalled CEFMS parts.">Lockmaster Email</button>
       <button class="map-chip" data-ai-q="Which facilities are falling into reactive firefighting mode and what 3 actions will improve PM compliance fastest?">PM Compliance Plan</button>
+      <button class="map-chip" data-ai-q="I am brand new to JI-FEM. Walk me step-by-step through how to load my Maximo FEM CSV, check my facility, and export a Lockmaster packet.">How Do I Use JI-FEM?</button>
     </div>
 
     <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <input type="text" id="aiQuestionInput" placeholder="Ask anything about what's on screen right now..." style="flex:1;">
+      <input type="text" id="aiQuestionInput" placeholder="Ask about what's on screen, how to use JI-FEM, or say 'Focus on Emsworth'..." style="flex:1;">
       <button class="btn btn-emerald btn-sm" id="btnAskAi">Ask / Generate</button>
     </div>
 
     <pre class="report-out" id="aiResponseBox" style="min-height:130px;">Click a 1-click prompt above or type a question to analyze the current screen...</pre>
+    <div id="aiActionBar" class="chip-bar" style="margin-top:-4px; margin-bottom:10px; display:none;"></div>
 
     <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-amber btn-sm" id="btnSpeakAi">&#128266; Read Aloud</button>
         <button class="btn btn-sm" id="btnStopSpeak">&#9209;&#65039; Stop Voice</button>
         <button class="btn btn-sm" id="btnCopyAiOut">Copy Output</button>
+        <button class="btn btn-sm" id="btnClearAiChat">Clear Chat</button>
       </div>
       <button class="btn btn-blue btn-sm" id="btnSendGenAiMil">&#10024; Copy Prompt &amp; Open GenAI.mil &#8599;</button>
     </div>
@@ -1167,12 +1173,43 @@
     { id: "Berlin", name: "Berlin Lake", short: "Berlin Lake", kind: "FLOOD", basin: "BEAVER_OHIO", subtype: "Flood-Control Dam (OH)", x: 162, y: 228, aliases: ["berlin"] }
   ];
 
+  function copyTextSafe(text, onDone) {
+    const str = String(text || "");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(str).then(() => { if (onDone) onDone(true); }).catch(() => fallbackCopy(str, onDone));
+    } else {
+      fallbackCopy(str, onDone);
+    }
+  }
+  function fallbackCopy(str, onDone) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (onDone) onDone(ok);
+    } catch (_) {
+      if (onDone) onDone(false);
+    }
+  }
+
   function resolveFacility(rawSiteName) {
     const s = String(rawSiteName || "").trim().toLowerCase();
     if (!s) return null;
     for (const f of LRP_FACILITIES) {
       if (f.name.toLowerCase() === s || f.short.toLowerCase() === s || f.id.toLowerCase() === s) return f;
-      if (f.aliases.some(a => s.includes(a))) return f;
+      if (f.aliases.some(a => {
+        if (a.length <= 4) {
+          const rx = new RegExp("\\b" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+          return rx.test(s);
+        }
+        return s.includes(a);
+      })) return f;
     }
     return null;
   }
@@ -2059,7 +2096,7 @@
   document.getElementById("btnCloseReports").addEventListener("click", () => document.getElementById("reportsModal").classList.remove("open"));
   document.getElementById("repType").addEventListener("change", updateReportPreview);
   document.getElementById("btnCopyReport").addEventListener("click", () => {
-    navigator.clipboard?.writeText(document.getElementById("reportPreview").textContent).then(() => showToast("Report copied to clipboard!"));
+    copyTextSafe(document.getElementById("reportPreview").textContent, () => showToast("Report copied to clipboard!"));
   });
   document.getElementById("btnDownloadReportTxt").addEventListener("click", () => {
     const type = document.getElementById("repType").value;
@@ -2080,7 +2117,7 @@
     showToast("Downloaded Word (.doc) Briefing Packet!");
   });
   document.getElementById("btnQuickBriefCopy").addEventListener("click", () => {
-    navigator.clipboard?.writeText(buildReportText("COMBINED_PACKET")).then(() => showToast("Combined Command Packet copied!"));
+    copyTextSafe(buildReportText("COMBINED_PACKET"), () => showToast("Combined Command Packet copied!"));
   });
 
   // Setup Modal
@@ -2113,7 +2150,7 @@
     const wo = state.selectedUpdateWo;
     if (!wo) return;
     const msg = `[JI-FEM SHOP UPDATE] ${wo.woNum} | ${wo.site} | Status: ${document.getElementById("updStatus").value} | Labor: ${document.getElementById("updHours").value || 0} hrs | Notes: ${document.getElementById("updNotes").value.trim() || "None"}`;
-    navigator.clipboard?.writeText(msg).then(() => {
+    copyTextSafe(msg, () => {
       document.getElementById("updateModal").classList.remove("open");
       showToast("Shop update copied for Teams / FEM!");
     });
@@ -2220,6 +2257,17 @@
     loadDataset(d.fem, d.cefms, "LRP DEMO DATA • READ-ONLY OVERLAY");
     if (window.location.protocol === "http:" || window.location.protocol === "https:") {
       try {
+        const resCtx = await fetch("./AI_CONTEXT.md", { cache: "no-store" });
+        if (resCtx.ok) {
+          const txt = await resCtx.text();
+          if (txt && txt.trim().length > 100) {
+            activeAiContext = txt.trim();
+            aiContextSource = "Live AI_CONTEXT.md";
+            updateAiStatusBadge();
+          }
+        }
+      } catch (_) {}
+      try {
         const resFem = await fetch("./fem_latest.csv", { cache: "no-store" });
         if (resFem.ok) {
           const parsedFem = parseCSV(await resFem.text());
@@ -2237,36 +2285,186 @@
         }
       } catch (_) {}
     }
+    updateAiStatusBadge();
   }
 
   // =========================================================================
-  // GENAI.MIL INTERACTIVE ASSISTANT (SCREEN CONTEXT + POST API + VOICE)
+  // GENAI.MIL INTERACTIVE ASSISTANT (EMBEDDED PLAYBOOK + ACTIONS + VOICE)
   // =========================================================================
   const AI_CFG_KEY = "ji_fem_il5_ai_cfg_v1";
+  const DEFAULT_AI_SYSTEM_CONTEXT = [
+    "You are the embedded USACE Pittsburgh District (LRP) Operations, Maintenance & FEM Command Co-Pilot inside JI-FEM (Zero-ATO, 100% offline read-only overlay for IBM Maximo FEM + CEFMS PR&Cs across all 38 LRP facilities: 22 Navigation Locks & Dams + 16 Flood-Control Reservoirs).",
+    "",
+    "CORE RULES:",
+    "1. Ground every answer in the LIVE SCREEN STATE provided below. Cite exact WO numbers, facility names, asset numbers, PR&C numbers, dollar amounts, and age days. Never fabricate data.",
+    "2. Check datasetBadge: if DEMO DATA is loaded, gently remind users drafting official memos that they can click 'Load FEM / CEFMS CSV' to load real Maximo data.",
+    "3. JI-FEM is strictly READ-ONLY. Never claim to write back to FEM/Maximo or CEFMS. Guide users to copy updates, export Audit Cleanup CSVs, or print/download Briefing Packets.",
+    "4. Tailor tone to the user's role: Command (4-bullet executive takeaways), Lockmaster/OPM (facility bottlenecks & Friday SITREPs), Shop Floor (Part-to-Wrench status & 10-sec update copier), FEM Coordinator (Data Hygiene fixes).",
+    "5. Teach the app clearly when asked 'how do I...':",
+    "   - Top Scope Bar: All Assets (38) / Locks & Dams (22) / Flood Control (16) -> River/Basin chips -> Facility dropdown.",
+    "   - Top Buttons: 'Load FEM / CEFMS CSV' (uploads CSV + Column Auto-Mapper), 'Lockmaster Reports' (Combined Packet, Weekly SITREP, Parts Escalation, Audit Cleanup, Bad Actors + Print PDF / Word .doc), '5-Min Auto-Feed' (daily 06:00 Maximo email + Power Automate -> fem_latest.csv in Teams SharePoint).",
+    "   - Views: Command Briefing (command), District Map (map), Shop Floor (shop), Lockmaster / OPM (manager), FEM Coordinator (coordinator), Guide (guide).",
+    "   - Teams Pinning: Rename ji_fem.html -> ji_fem.aspx and upload to Teams Files tab; if SharePoint downloads instead of rendering, keep .html in Files/shared drive and open in Edge.",
+    "",
+    "USACE FEM & CEFMS DOMAIN KNOWLEDGE:",
+    "- Statuses: WAPPR (Waiting Approval; stalled >7d), APPR (Approved/ready), WMATL (Waiting Material; stalled >14d, linked to CEFMS PR&Cs), INPRG (In Progress), COMP (Field work done, needs closeout), CLOSE (Closed; still counted in Bad-Actor history).",
+    "- Work Types: PM (Preventive Maintenance; overdue PMs hurt compliance), CM (Corrective Maintenance; Priority 1-2 are urgent).",
+    "- CEFMS Stages: 1=Requested, 2=Funded/Awaiting PO, 3=Ordered (Vendor ETA), 4=Received at Warehouse.",
+    "- Bad Actors: Repeat-offender assets (>=2 CMs) used to justify Component Renewal / Major Rehab funding to Division (LRD).",
+    "",
+    "LRP 38-FACILITY IDs (use exact facId in actions):",
+    "- Ohio Locks (LOCK, OHIO): emsworth, dashields, montgomery, newcumberland, pikeisland, hannibal",
+    "- Monongahela Locks (LOCK, MONONGAHELA): braddock, murtha, maxwell, grays, pointmarion, morgantown, hildebrand, opekiska",
+    "- Allegheny Locks (LOCK, ALLEGHENY): ar2, ar3, ar4, ar5, ar6, ar7, ar8, ar9",
+    "- Flood Dams (FLOOD): Allegheny (Kinzua, Tionesta, EastBranch, UnionCity, Woodcock, Mahoning, CrookedCreek, Conemaugh, Loyalhanna); Monongahela (Youghiogheny, Tygart, StonewallJackson); Beaver/Ohio (Shenango, Mosquito, MJKirwan, Berlin).",
+    "",
+    "INTERACTIVE APP ACTION BUTTONS:",
+    "Whenever helpful to guide or assist the user, append 1-3 single-line action tags at the VERY END of your response (never inside code fences). The UI strips them and renders 1-click buttons:",
+    '[[ACTION:{"action":"set_scope","label":"Focus Emsworth L&D","kind":"LOCK","basin":"OHIO","facId":"emsworth"}]]',
+    '[[ACTION:{"action":"switch_view","label":"Open District Map","view":"map"}]]  (views: command, map, shop, manager, coordinator, guide)',
+    '[[ACTION:{"action":"open_report","label":"Open Weekly SITREP","reportType":"WEEKLY_SITREP"}]]  (types: COMBINED_PACKET, WEEKLY_SITREP, PARTS_ESCALATION, AUDIT_CLEANUP, BAD_ACTORS)',
+    '[[ACTION:{"action":"open_data_loader","label":"Load FEM / CEFMS CSV"}]]',
+    '[[ACTION:{"action":"print_packet","label":"Print Combined PDF"}]]',
+    '[[ACTION:{"action":"download_word","label":"Download Word (.doc)"}]]',
+    '[[ACTION:{"action":"export_cleanup_csv","label":"Export Audit Cleanup CSV"}]]'
+  ].join("\n");
+
+  let activeAiContext = DEFAULT_AI_SYSTEM_CONTEXT;
+  let aiContextSource = "Built-in LRP Playbook";
+  let aiHistory = [];
 
   function loadAiCfg() {
     try { return JSON.parse(localStorage.getItem(AI_CFG_KEY) || "{}"); } catch { return {}; }
+  }
+  function updateAiStatusBadge() {
+    const el = document.getElementById("aiContextStatus");
+    if (!el) return;
+    const cfg = loadAiCfg();
+    const mode = (cfg.url && cfg.key) ? "Live IL5 API Connected" : "Offline Smart Brief (No Key Needed)";
+    el.textContent = `Context: ${aiContextSource} • Mode: ${mode}`;
   }
   function hydrateAiInputs() {
     const c = loadAiCfg();
     document.getElementById("aiApiUrl").value = c.url || "";
     document.getElementById("aiApiKey").value = c.key || "";
     document.getElementById("aiApiModel").value = c.model || "";
+    updateAiStatusBadge();
+  }
+
+  function getActiveViewName() {
+    const active = document.querySelector(".nav-btn.active");
+    return active ? active.dataset.view : "command";
   }
 
   function buildScreenContextPrompt(userQ) {
     const packet = buildReportText("COMBINED_PACKET");
-    return `You are an expert USACE Pittsburgh District (LRP) Operations & Maintenance briefing advisor.\n` +
-      `Answer the user's question clearly, concisely, and in plain English for Command using ONLY the live JI-FEM screen data below.\n\n` +
-      `USER QUESTION: ${userQ}\n\n` +
-      `CURRENT SCREEN DATA:\n${packet}`;
+    const badge = document.getElementById("dataBadge")?.textContent || "Unknown";
+    const meta = JSON.stringify({
+      activeView: getActiveViewName(),
+      scopeLabel: getScopeLabel(),
+      scopeKind: state.scopeKind,
+      scopeBasin: state.scopeBasin,
+      scopeFacId: state.scopeFacId,
+      datasetBadge: badge,
+      totalWorkOrdersLoaded: state.workOrders.length
+    });
+    return `LIVE SCREEN STATE META:\n${meta}\n\nCURRENT SCREEN DATA PACKET:\n${packet}\n\nUSER QUESTION: ${userQ}`;
+  }
+
+  function buildFullCopyPrompt(userQ) {
+    return `${activeAiContext}\n\n---\n\n${buildScreenContextPrompt(userQ)}`;
+  }
+
+  function executeAiAction(act) {
+    if (!act || !act.action) return;
+    if (act.action === "set_scope") {
+      if (act.kind) state.scopeKind = act.kind;
+      if (act.basin) state.scopeBasin = act.basin;
+      if (act.facId) {
+        state.scopeFacId = act.facId;
+        if (act.facId !== "ALL") {
+          const f = LRP_FACILITIES.find(x => x.id === act.facId);
+          if (f) { state.scopeKind = f.kind; state.scopeBasin = f.basin; state.selectedMapFacId = f.id; }
+        }
+      }
+      renderScopeControls();
+      renderAll();
+      showToast("Scope updated: " + getScopeLabel());
+    } else if (act.action === "switch_view" && act.view) {
+      switchView(act.view);
+      document.getElementById("genAiModal").classList.remove("open");
+      showToast("Switched view: " + act.view);
+    } else if (act.action === "open_report") {
+      document.getElementById("genAiModal").classList.remove("open");
+      if (act.reportType) document.getElementById("repType").value = act.reportType;
+      updateReportPreview();
+      document.getElementById("reportsModal").classList.add("open");
+    } else if (act.action === "open_data_loader") {
+      document.getElementById("genAiModal").classList.remove("open");
+      document.getElementById("dataModal").classList.add("open");
+    } else if (act.action === "print_packet") {
+      document.getElementById("btnPrintPdf").click();
+    } else if (act.action === "download_word") {
+      document.getElementById("btnDownloadWord").click();
+    } else if (act.action === "export_cleanup_csv") {
+      document.getElementById("btnExportFixList").click();
+    }
+  }
+
+  function renderAiOutputWithActions(rawText) {
+    const actions = [];
+    const cleaned = String(rawText || "").replace(/\[\[ACTION:(\{[^\n]+\})\]\]/g, (_, jsonStr) => {
+      try { actions.push(JSON.parse(jsonStr)); } catch (_) {}
+      return "";
+    }).trim();
+    document.getElementById("aiResponseBox").textContent = cleaned;
+    const bar = document.getElementById("aiActionBar");
+    if (actions.length) {
+      bar.style.display = "flex";
+      bar.innerHTML = "";
+      actions.slice(0, 4).forEach(act => {
+        const btn = document.createElement("button");
+        btn.className = "btn btn-emerald btn-sm";
+        btn.textContent = "⚡ " + (act.label || act.action);
+        btn.addEventListener("click", () => executeAiAction(act));
+        bar.appendChild(btn);
+      });
+    } else {
+      bar.style.display = "none";
+      bar.innerHTML = "";
+    }
   }
 
   function buildLocalSmartBrief(userQ) {
+    const qLow = String(userQ || "").toLowerCase();
     const A = computeAnalytics(true);
     const scope = getScopeLabel();
     const redSites = A.sites.filter(s => s.light === "red").map(s => s.site).join(", ") || "none";
     const topBad = A.badActors.slice(0, 2).map(a => `${a.site} ${a.assetNum} (${a.cmCount} breakdowns, ${fmtMoney(a.totalCost)})`).join(" and ") || "none flagged";
+    const actions = [];
+
+    if (/how do i|new to|use ji-fem|load|csv|upload/.test(qLow)) {
+      actions.push('[[ACTION:{"action":"open_data_loader","label":"Open FEM / CEFMS CSV Loader"}]]');
+      actions.push('[[ACTION:{"action":"switch_view","label":"Open District Map (38)","view":"map"}]]');
+      actions.push('[[ACTION:{"action":"open_report","label":"Open Lockmaster Reports","reportType":"COMBINED_PACKET"}]]');
+      return [
+        `[JI-FEM QUICK-START GUIDE — ${scope}]`,
+        `1. Load Real Maximo Data: Click "Load FEM / CEFMS CSV" (top right) -> pick your Work Order Tracking CSV -> verify the Column Auto-Mapper dropdowns -> click "Apply Live Data". (Your original CSV is never altered or uploaded.)`,
+        `2. Narrow Your View: Use the 3-step Scope Bar at the top (All Assets -> River/Basin -> Specific Lock or Flood Dam) to filter every metric, map pin, and report.`,
+        `3. Work Your Role Tab: Use Command Briefing for red-flag readiness, District Map (38) for visual status, Shop Floor for Part-to-Wrench tracking + 10-sec updates, and FEM Coordinator for Audit Cleanup CSV exports.`,
+        `4. Export a Briefing: Click "Lockmaster Reports" to Print/Save Official PDF or Download an editable Word (.doc) packet.`,
+        ``,
+        actions.join("\n")
+      ].join("\n");
+    }
+
+    const matchedFac = LRP_FACILITIES.find(f => qLow.includes(f.short.toLowerCase()) || qLow.includes(f.id.toLowerCase()));
+    if (matchedFac) {
+      actions.push(`[[ACTION:{"action":"set_scope","label":"Focus ${matchedFac.short}","kind":"${matchedFac.kind}","basin":"${matchedFac.basin}","facId":"${matchedFac.id}"}]]`);
+    }
+    actions.push('[[ACTION:{"action":"open_report","label":"Open Combined Briefing Packet","reportType":"COMBINED_PACKET"}]]');
+    if (A.hygieneIssues.length) actions.push('[[ACTION:{"action":"switch_view","label":"Open FEM Coordinator Audit","view":"coordinator"}]]');
+
     return [
       `[INSTANT ON-SCREEN BRIEF — ${scope}]`,
       `Question: "${userQ}"`,
@@ -2276,7 +2474,8 @@
       `3. Rehab / Bad-Actor Signal: Top repeat-offender equipment: ${topBad}.`,
       `4. Audit Hygiene: FEM Data Hygiene Score is ${A.hygieneScore}% (${A.hygieneIssues.length} cleanup items).`,
       ``,
-      `(Tip: Click "Copy Prompt & Open GenAI.mil" for a full Gemini narrative, or save your IL5 API key below for direct live POST responses.)`
+      `(Tip: Click "Copy Prompt & Open GenAI.mil" for a full Gemini narrative with this playbook, or save your IL5 API key below for direct live POST responses.)`,
+      actions.join("\n")
     ].join("\n");
   }
 
@@ -2287,21 +2486,30 @@
 
     if (cfg.url && cfg.key) {
       box.textContent = "Sending live POST request to configured IL5 / GenAI.mil endpoint...";
+      document.getElementById("aiActionBar").style.display = "none";
       try {
-        const prompt = buildScreenContextPrompt(q);
+        const userTurn = buildScreenContextPrompt(q);
         const isGemini = /generateContent/i.test(cfg.url);
         const headers = { "Content-Type": "application/json" };
         let body;
         if (isGemini) {
           headers["x-goog-api-key"] = cfg.key;
-          body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
+          const contents = [
+            ...aiHistory.slice(-6).map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+            { role: "user", parts: [{ text: userTurn }] }
+          ];
+          body = JSON.stringify({
+            system_instruction: { parts: [{ text: activeAiContext }] },
+            contents
+          });
         } else {
           headers["Authorization"] = "Bearer " + cfg.key;
           body = JSON.stringify({
             model: cfg.model || "gemini-2.5-pro",
             messages: [
-              { role: "system", content: "You are a concise USACE Operations & Maintenance briefing assistant." },
-              { role: "user", content: prompt }
+              { role: "system", content: activeAiContext },
+              ...aiHistory.slice(-6),
+              { role: "user", content: userTurn }
             ]
           });
         }
@@ -2309,15 +2517,17 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         const reply = json?.choices?.[0]?.message?.content || json?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(json, null, 2);
-        box.textContent = reply;
+        aiHistory.push({ role: "user", content: q }, { role: "assistant", content: reply });
+        if (aiHistory.length > 10) aiHistory = aiHistory.slice(-10);
+        renderAiOutputWithActions(reply);
         showToast("Live GenAI response received!");
         return;
       } catch (err) {
-        box.textContent = `Direct API POST could not complete (${err.message} — likely CORS or network policy).\n\n` + buildLocalSmartBrief(q);
+        renderAiOutputWithActions(`Direct API POST could not complete (${err.message} — likely CORS or network policy).\n\n` + buildLocalSmartBrief(q));
         return;
       }
     }
-    box.textContent = buildLocalSmartBrief(q);
+    renderAiOutputWithActions(buildLocalSmartBrief(q));
   }
 
   function speakText(text) {
@@ -2351,14 +2561,19 @@
   document.getElementById("btnSpeakAi").addEventListener("click", () => speakText(document.getElementById("aiResponseBox").textContent));
   document.getElementById("btnStopSpeak").addEventListener("click", () => { window.speechSynthesis?.cancel(); showToast("Voice stopped."); });
   document.getElementById("btnCopyAiOut").addEventListener("click", () => {
-    navigator.clipboard?.writeText(document.getElementById("aiResponseBox").textContent).then(() => showToast("Copied AI briefing!"));
+    copyTextSafe(document.getElementById("aiResponseBox").textContent, () => showToast("Copied AI briefing!"));
+  });
+  document.getElementById("btnClearAiChat").addEventListener("click", () => {
+    aiHistory = [];
+    document.getElementById("aiQuestionInput").value = "";
+    document.getElementById("aiResponseBox").textContent = "Chat history cleared. Ask a new question or pick a 1-click prompt above...";
+    document.getElementById("aiActionBar").style.display = "none";
+    showToast("AI chat history cleared.");
   });
   document.getElementById("btnSendGenAiMil").addEventListener("click", () => {
     const q = document.getElementById("aiQuestionInput").value.trim() || "Summarize what is on screen right now for Command.";
-    navigator.clipboard?.writeText(buildScreenContextPrompt(q)).then(() => {
-      showToast("Prompt + screen data copied! Opening GenAI.mil...");
-      window.open("https://genai.mil", "_blank", "noopener");
-    });
+    copyTextSafe(buildFullCopyPrompt(q), () => showToast("Full playbook + screen data copied! Paste into GenAI.mil."));
+    window.open("https://genai.mil", "_blank", "noopener");
   });
   document.getElementById("btnSaveAiCfg").addEventListener("click", () => {
     localStorage.setItem(AI_CFG_KEY, JSON.stringify({
@@ -2366,6 +2581,7 @@
       key: document.getElementById("aiApiKey").value.trim(),
       model: document.getElementById("aiApiModel").value.trim()
     }));
+    updateAiStatusBadge();
     showToast("Saved local IL5 API config in browser!");
   });
   document.getElementById("btnClearAiCfg").addEventListener("click", () => {

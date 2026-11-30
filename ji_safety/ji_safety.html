@@ -491,6 +491,7 @@
               Load Cert CSV
               <input type="file" id="certCsvInput" accept=".csv,.tsv,.txt" style="display:none;">
             </label>
+            <button class="btn btn-sm" id="btnResetSafetyDemo" title="Clear local saved entries and restore sample data">Reset Demo</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -577,11 +578,14 @@
 <div class="modal-backdrop" id="genAiModal">
   <div class="modal">
     <div class="modal-head">
-      <h3>&#10024; GenAI.mil Safety Assistant (EM 385-1-1 + Voice)</h3>
+      <div>
+        <h3>&#10024; GenAI.mil Safety Assistant (EM 385-1-1 + App Actions + Voice)</h3>
+        <div id="aiContextStatus" style="font-family:var(--mono); font-size:11px; color:var(--emerald); margin-top:2px;">Context: Built-in EM 385-1-1 Playbook Loaded &bull; Mode: Offline Smart Brief</div>
+      </div>
       <button class="btn btn-sm" id="btnCloseGenAi">Close</button>
     </div>
     <p class="muted" style="margin-bottom:10px;">
-      Reads your active <strong>ENG Form 6206 AHA</strong>, active <strong>LOTO</strong>, <strong>Training Expiry Radar</strong>, and <strong>Near-Misses</strong> on screen. Ask a question, hear it talk with <strong>Read Aloud</strong>, send directly to <strong>GenAI.mil</strong>, or connect your IL5 API key locally (stored only in your browser).
+      Armed with the full <strong>JI-SAFETY EM 385-1-1 Playbook</strong> + your live <strong>ENG Form 6206 AHA</strong>, <strong>LOTO</strong>, <strong>Training Radar</strong>, and <strong>Near-Misses</strong>. Describe a job to auto-fill an AHA in 1 click, ask how to use JI-SAFETY, or listen with <strong>Read Aloud</strong>.
     </p>
 
     <div class="chip-bar">
@@ -589,20 +593,23 @@
       <button class="map-chip" data-ai-q="Give Command a 4-bullet executive safety posture brief based on what is on screen (expired certs, active LOTO, near-misses).">Command Safety Brief</button>
       <button class="map-chip" data-ai-q="Draft a short, plain-English morning tailgate safety talk for the lock crew based on our active AHA and recent near-misses.">Morning Tailgate Talk</button>
       <button class="map-chip" data-ai-q="Which expired or expiring crew certifications and active LOTO items require immediate supervisor action today?">Urgent Cert / LOTO Action</button>
+      <button class="map-chip" data-ai-q="I am brand new to JI-SAFETY. Walk me step-by-step through building an ENG Form 6206 AHA, logging LOTO, and uploading our crew cert CSV.">How Do I Use JI-SAFETY?</button>
     </div>
 
     <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <input type="text" id="aiQuestionInput" placeholder="Ask about a weird lock/dam job, EM 385-1-1 controls, or what's on screen..." style="flex:1;">
+      <input type="text" id="aiQuestionInput" placeholder="Describe a job to auto-fill an AHA, ask EM 385-1-1 questions, or ask how to use JI-SAFETY..." style="flex:1;">
       <button class="btn btn-emerald btn-sm" id="btnAskAi">Ask / Generate</button>
     </div>
 
     <pre class="report-out" id="aiResponseBox" style="min-height:130px;">Click a 1-click prompt above or type a question about your AHA or District safety posture...</pre>
+    <div id="aiActionBar" class="chip-bar" style="margin-top:-4px; margin-bottom:10px; display:none;"></div>
 
     <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-amber btn-sm" id="btnSpeakAi">&#128266; Read Aloud</button>
         <button class="btn btn-sm" id="btnStopSpeak">&#9209;&#65039; Stop Voice</button>
         <button class="btn btn-sm" id="btnCopyAiOut">Copy Output</button>
+        <button class="btn btn-sm" id="btnClearAiChat">Clear Chat</button>
       </div>
       <button class="btn btn-blue btn-sm" id="btnSendGenAiMil">&#10024; Copy Prompt &amp; Open GenAI.mil &#8599;</button>
     </div>
@@ -809,6 +816,46 @@
   function showToast(m) {
     const el = document.getElementById("toast"); el.textContent = m; el.classList.add("show");
     clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+  function copyTextSafe(text, onDone) {
+    const str = String(text || "");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(str).then(() => { if (onDone) onDone(true); }).catch(() => fallbackCopy(str, onDone));
+    } else {
+      fallbackCopy(str, onDone);
+    }
+  }
+  function fallbackCopy(str, onDone) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = str; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (onDone) onDone(ok);
+    } catch (_) { if (onDone) onDone(false); }
+  }
+  function parseCSV(rawText) {
+    const text = String(rawText || "").replace(/^\uFEFF/, "");
+    const first = text.split(/\r?\n/)[0] || "";
+    const delim = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? "\t" : ",";
+    const rows = []; let row = []; let field = ""; let inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], nx = text[i + 1];
+      if (inQ) {
+        if (ch === '"' && nx === '"') { field += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else field += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === delim) { row.push(field.trim()); field = ""; }
+        else if (ch === "\r" && nx === "\n") { row.push(field.trim()); rows.push(row); row = []; field = ""; i++; }
+        else if (ch === "\n" || ch === "\r") { row.push(field.trim()); rows.push(row); row = []; field = ""; }
+        else field += ch;
+      }
+    }
+    if (field.length || row.length) { row.push(field.trim()); rows.push(row); }
+    return rows.filter(r => r.some(c => c !== ""));
   }
 
   // =========================================================================
@@ -1122,8 +1169,7 @@
       : `<tr><td colspan="5" style="text-align:center;color:#71717a;padding:16px;">No near-misses logged in this scope.</td></tr>`;
     document.querySelectorAll("[data-copy-nm]").forEach(b => b.addEventListener("click", () => {
       const n = nms[Number(b.dataset.copyNm)];
-      navigator.clipboard?.writeText(`[ER 385-1-40 NEAR-MISS] ${n.date} | ${n.site} | Potential: ${n.sev} | Reported By: ${n.who} | Details: ${n.desc}`);
-      showToast("ER 385-1-40 notice copied!");
+      copyTextSafe(`[ER 385-1-40 NEAR-MISS] ${n.date} | ${n.site} | Potential: ${n.sev} | Reported By: ${n.who} | Details: ${n.desc}`, () => showToast("ER 385-1-40 notice copied!"));
     }));
 
     renderAhaPreview();
@@ -1193,7 +1239,8 @@
 
   document.getElementById("btnPrintLoto").addEventListener("click", () => {
     const rows = state.lotoList.map(l => `<tr><td>${esc(l.site)}</td><td>${esc(l.equip)}</td><td>${esc(l.energy)}</td><td>${esc(l.holder)}</td><td>${esc(l.date)}</td></tr>`).join("");
-    const win = window.open("", "_blank"); if (!win) return;
+    const win = window.open("", "_blank");
+    if (!win) { showToast("Allow pop-ups to Print LOTO Shift Handoff."); return; }
     win.document.write(`<html><head><title>LOTO Shift Handoff</title><style>body{font-family:Arial;margin:24px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #000;padding:6px;text-align:left;}</style></head><body><h2>USACE LRP — ACTIVE LOTO / ENG FORM 1927 SHIFT HANDOFF (${new Date().toISOString().slice(0,10)})</h2><table><tr><th>Facility</th><th>Isolated Equipment</th><th>Energy Source</th><th>Lock Holder</th><th>Date</th></tr>${rows}</table><p style="margin-top:24px;">Outgoing Shift Lead: ______________________ &nbsp;&nbsp; Incoming Shift Lead: ______________________</p></body></html>`);
     win.document.close(); setTimeout(() => win.print(), 250);
   });
@@ -1204,30 +1251,32 @@
     const item = { date: new Date().toISOString().slice(0,10), site: getCurrentFacilityName(), sev: document.getElementById("nmSeverity").value, who: document.getElementById("nmWho").value.trim() || "Anonymous", desc };
     state.nearMisses.unshift(item);
     document.getElementById("nmDesc").value = "";
-    navigator.clipboard?.writeText(`[ER 385-1-40 NEAR-MISS] ${item.date} | ${item.site} | Potential: ${item.sev} | Reported By: ${item.who} | Details: ${item.desc}`);
-    renderAll(); showToast("Near-miss logged & ER 385-1-40 notice copied!");
+    copyTextSafe(`[ER 385-1-40 NEAR-MISS] ${item.date} | ${item.site} | Potential: ${item.sev} | Reported By: ${item.who} | Details: ${item.desc}`, () => showToast("Near-miss logged & ER 385-1-40 notice copied!"));
+    renderAll();
   });
 
   document.getElementById("btnPrintSafetyBrief").addEventListener("click", () => {
-    const win = window.open("", "_blank"); if (!win) return;
+    const win = window.open("", "_blank");
+    if (!win) { showToast("Allow pop-ups to Print Safety Command Brief."); return; }
     const expRows = state.certs.filter(c => daysUntil(c.expires) <= 30).map(c => `<tr><td>${esc(c.emp)}</td><td>${esc(c.site)}</td><td>${esc(c.cert)}</td><td>${esc(c.expires)}</td></tr>`).join("") || "<tr><td colspan='4'>None</td></tr>";
     const nmRows = state.nearMisses.map(n => `<tr><td>${esc(n.date)}</td><td>${esc(n.site)}</td><td>${esc(n.sev)}</td><td>${esc(n.desc)}</td></tr>`).join("") || "<tr><td colspan='4'>None</td></tr>";
     win.document.write(`<html><head><title>JI-SAFETY Command Brief</title><style>body{font-family:Arial;margin:24px;}table{width:100%;border-collapse:collapse;margin-bottom:14px;}th,td{border:1px solid #000;padding:6px;text-align:left;}</style></head><body><h2>USACE PITTSBURGH DISTRICT (LRP) — JI-SAFETY COMMAND BRIEF (${new Date().toISOString().slice(0,10)})</h2><h3>Certifications Expired or Due &le;30 Days</h3><table><tr><th>Employee</th><th>Facility</th><th>Cert</th><th>Expires</th></tr>${expRows}</table><h3>Recent Near-Misses (ER 385-1-40)</h3><table><tr><th>Date</th><th>Facility</th><th>Potential</th><th>Details</th></tr>${nmRows}</table></body></html>`);
     win.document.close(); setTimeout(() => win.print(), 250);
   });
 
-  // Optional Training CSV Upload
+  // Optional Training CSV Upload (Quoted-CSV & TSV Safe)
   document.getElementById("certCsvInput").addEventListener("change", e => {
     const f = e.target.files?.[0]; if (!f) return;
     const r = new FileReader();
     r.onload = ev => {
-      const lines = ev.target.result.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
-      if (lines.length < 2) return;
-      const hdr = lines[0].split(",").map(s => s.trim().replace(/^"|"$/g, ""));
-      const rows = lines.slice(1).map(l => {
-        const cols = l.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
-        return { emp: cols[0] || "Employee", site: cols[1] || getCurrentFacilityName(), cert: cols[2] || "Safety Cert", expires: cols[3] || offsetDate(90) };
-      });
+      const parsed = parseCSV(ev.target.result);
+      if (parsed.length < 2) { showToast("CSV has no data rows."); return; }
+      const rows = parsed.slice(1).map(cols => ({
+        emp: cols[0] || "Employee",
+        site: cols[1] || getCurrentFacilityName(),
+        cert: cols[2] || "Safety Cert",
+        expires: cols[3] || offsetDate(90)
+      }));
       state.certs = rows;
       renderAll(); showToast(`Loaded ${rows.length} crew certifications!`);
     };
@@ -1235,43 +1284,212 @@
   });
 
   // =========================================================================
-  // 8. GENAI.MIL SAFETY ASSISTANT (SCREEN CONTEXT + POST API + VOICE)
+  // 8. GENAI.MIL SAFETY ASSISTANT (EMBEDDED PLAYBOOK + ACTIONS + VOICE)
   // =========================================================================
   const AI_CFG_KEY = "ji_safety_il5_ai_cfg_v1";
+  const DEFAULT_AI_SYSTEM_CONTEXT = [
+    "You are the embedded USACE Pittsburgh District (LRP) EM 385-1-1 (2024) Safety Officer & AHA Co-Pilot inside JI-SAFETY (100% offline, Zero-ATO tool built around ENG FORM 6206 (AUG 2023), ENG FORM 1927 LOTO / ER 385-1-31, and ER 385-1-40 Near-Miss Reporting across all 38 LRP facilities: 22 Locks & Dams + 16 Flood-Control Reservoirs).",
+    "",
+    "CORE RULES:",
+    "1. Safety-first & zero fabricated citations: Base controls, ANSI PPE, and approval authorities on EM 385-1-1 (2024), ER 385-1-31 (LOTO), and ER 385-1-40 (Near-Misses). Never invent paragraph numbers.",
+    "2. Ground every answer in the LIVE SCREEN STATE provided below (active facility, AHA activity, Residual RAC, toggled hazards, active LOTO items, expired/expiring certs, near-misses).",
+    "3. Enforce RAC approval levels strictly: L=Supervisor/Lockmaster, M=OPM/Site Safety Officer, H=Ops Division Chief & District Safety Office, E=District Commander. Flag any EXPIRED certification as STOP / DO NOT ASSIGN.",
+    "4. Write in plain, actionable lock-wall English suitable for a 07:00 tailgate briefing.",
+    "5. Teach the app step-by-step when asked 'how do I...':",
+    "   - Top 3-Step Scope Bar sets the facility on ENG Form 6206 and filters Command/LOTO/Certs.",
+    "   - Views: ENG Form 6206 AHA (aha), Safety Command (command), LOTO & Training Radar (loto), Near-Miss Log (nearmiss), Guide (guide).",
+    "   - Cert CSV format: 4 columns (Employee, Facility, Certification, Expires_YYYY_MM_DD); click 'CSV Template' to download a starter file, then 'Load Cert CSV'. All entries auto-save in browser localStorage.",
+    "",
+    "BUILT-IN AHA TEMPLATES (exact keys): MOTOR_MAINT, MITER_HYD, CRANE_LIFT, ELEC_LOTO, CONFINED, OVER_WATER, WINTER_ICE.",
+    "BUILT-IN HAZARD MODULES (exact IDs): LOTO, CHEMICAL, TOOLS, NOISE, ERGO, FALL_WATER, CRANE, CONFINED, RADIATION.",
+    "LRP 38-FACILITY IDs (exact facId): Ohio (emsworth, dashields, montgomery, newcumberland, pikeisland, hannibal); Monongahela (braddock, murtha, maxwell, grays, pointmarion, morgantown, hildebrand, opekiska); Allegheny (ar2..ar9); Flood Dams (Kinzua, Tionesta, EastBranch, UnionCity, Woodcock, Mahoning, CrookedCreek, Conemaugh, Loyalhanna, Youghiogheny, Tygart, StonewallJackson, Shenango, Mosquito, MJKirwan, Berlin).",
+    "",
+    "INTERACTIVE APP ACTION BUTTONS:",
+    "Whenever the user describes a job to build an AHA for, wants to log LOTO/Near-Miss, switch views, or print/export, append 1-3 single-line action tags at the VERY END of your response (never inside code fences). The UI renders them as 1-click buttons:",
+    '[[ACTION:{"action":"build_aha","label":"Auto-Fill ENG 6206 AHA","facId":"emsworth","template":"MITER_HYD","activity":"Miter Gate #2 Hydraulic Cylinder Repair","rac":"M","hazards":["LOTO","CHEMICAL","TOOLS","FALL_WATER"],"deenergize":"YES","notes":"Verify HPU bled to 0 PSI; stage spill kit."}]]',
+    '[[ACTION:{"action":"set_scope","label":"Scope to Kinzua Dam","kind":"FLOOD","basin":"ALLEGHENY","facId":"Kinzua"}]]',
+    '[[ACTION:{"action":"switch_view","label":"Open LOTO & Training Radar","view":"loto"}]]  (views: aha, command, loto, nearmiss, guide)',
+    '[[ACTION:{"action":"prefill_loto","label":"Pre-Fill LOTO Form","facId":"emsworth","equip":"Miter Gate #2 HPU","energy":"Electrical + Hydraulic","holder":"Lock Crew"}]]',
+    '[[ACTION:{"action":"prefill_nearmiss","label":"Pre-Fill Near-Miss Form","facId":"emsworth","sev":"HIGH","desc":"Hydraulic hose wept oil during jog test."}]]',
+    '[[ACTION:{"action":"print_aha","label":"Print ENG 6206 PDF"}]]',
+    '[[ACTION:{"action":"download_aha_word","label":"Download ENG 6206 (.doc)"}]]',
+    '[[ACTION:{"action":"print_loto","label":"Print LOTO Shift Handoff"}]]',
+    '[[ACTION:{"action":"print_safety_brief","label":"Print Safety Command Brief"}]]'
+  ].join("\n");
+
+  let activeAiContext = DEFAULT_AI_SYSTEM_CONTEXT;
+  let aiContextSource = "Built-in EM 385-1-1 Playbook";
+  let aiHistory = [];
+
   function loadAiCfg() { try { return JSON.parse(localStorage.getItem(AI_CFG_KEY) || "{}"); } catch { return {}; } }
+  function updateAiStatusBadge() {
+    const el = document.getElementById("aiContextStatus");
+    if (!el) return;
+    const cfg = loadAiCfg();
+    const mode = (cfg.url && cfg.key) ? "Live IL5 API Connected" : "Offline Smart Brief (No Key Needed)";
+    el.textContent = `Context: ${aiContextSource} • Mode: ${mode}`;
+  }
   function hydrateAiInputs() {
     const c = loadAiCfg();
     document.getElementById("aiApiUrl").value = c.url || "";
     document.getElementById("aiApiKey").value = c.key || "";
     document.getElementById("aiApiModel").value = c.model || "";
+    updateAiStatusBadge();
+  }
+
+  function getActiveViewName() {
+    const active = document.querySelector(".nav-btn.active");
+    return active ? active.dataset.view : "aha";
   }
 
   function buildSafetyContextPrompt(userQ) {
     const act = document.getElementById("ahaActivity").value || "Equipment Maintenance";
     const fac = getCurrentFacilityName();
     const rac = document.getElementById("ahaResidualRac").value || "L";
-    const hazList = HAZARD_LIBRARY.filter(h => state.selectedHazards.has(h.id)).map(h => h.label).join(", ") || "None";
+    const notes = document.getElementById("ahaNotes").value.trim() || "None";
+    const hazList = HAZARD_LIBRARY.filter(h => state.selectedHazards.has(h.id)).map(h => `${h.id} (${h.label})`).join(", ") || "None";
     const expCerts = state.certs.filter(c => daysUntil(c.expires) < 0).map(c => `${c.emp} (${c.site} — ${c.cert}, expired ${c.expires})`).join("; ") || "None";
+    const dueCerts = state.certs.filter(c => { const d = daysUntil(c.expires); return d >= 0 && d <= 30; }).map(c => `${c.emp} (${c.site} — ${c.cert}, due ${c.expires})`).join("; ") || "None";
     const activeLoto = state.lotoList.map(l => `${l.site}: ${l.equip} [${l.energy}] (${l.holder})`).join("; ") || "None";
     const nms = state.nearMisses.slice(0, 5).map(n => `${n.date} ${n.site} [${n.sev}]: ${n.desc}`).join(" | ") || "None";
-    return `You are an expert USACE EM 385-1-1 (2024) Safety Officer for Pittsburgh District (LRP).\n` +
-      `Answer concisely in plain English using the live JI-SAFETY screen state below.\n\n` +
-      `USER QUESTION: ${userQ}\n\n` +
-      `CURRENT SCREEN STATE:\n` +
-      `- Scope / Facility: ${fac}\n` +
-      `- Active AHA Activity: ${act} (Residual RAC: ${rac})\n` +
-      `- Selected Hazards: ${hazList}\n` +
+    return `LIVE SCREEN STATE:\n` +
+      `- Active View: ${getActiveViewName()}\n` +
+      `- Scope / Facility: ${fac} (facId: ${state.scopeFacId})\n` +
+      `- Active AHA Activity: ${act} (Residual RAC: ${rac} — ${APPROVAL_BY_RAC[rac]})\n` +
+      `- Selected Hazard Modules: ${hazList}\n` +
+      `- AHA Notes: ${notes}\n` +
       `- Active LOTO (ENG 1927): ${activeLoto}\n` +
       `- Expired Crew Certs: ${expCerts}\n` +
-      `- Recent Near-Misses: ${nms}`;
+      `- Expiring <=30d Crew Certs: ${dueCerts}\n` +
+      `- Recent Near-Misses (ER 385-1-40): ${nms}\n\n` +
+      `USER QUESTION: ${userQ}`;
+  }
+
+  function buildFullCopyPrompt(userQ) {
+    return `${activeAiContext}\n\n---\n\n${buildSafetyContextPrompt(userQ)}`;
+  }
+
+  function applyFacilityScope(facId, kind, basin) {
+    if (facId && facId !== "ALL") {
+      const f = LRP_FACILITIES.find(x => x.id === facId);
+      if (f) { state.scopeKind = f.kind; state.scopeBasin = f.basin; state.scopeFacId = f.id; }
+    } else {
+      if (kind) state.scopeKind = kind;
+      if (basin) state.scopeBasin = basin;
+      if (facId) state.scopeFacId = facId;
+    }
+    renderScopeBar();
+  }
+
+  function executeAiAction(act) {
+    if (!act || !act.action) return;
+    if (act.action === "build_aha") {
+      if (act.facId) applyFacilityScope(act.facId);
+      if (act.template && TEMPLATES[act.template]) {
+        const t = TEMPLATES[act.template];
+        document.getElementById("ahaTemplate").value = act.template;
+        document.getElementById("ahaActivity").value = act.activity || t.title;
+        document.getElementById("ahaResidualRac").value = act.rac || t.rac;
+        state.selectedHazards = new Set(Array.isArray(act.hazards) && act.hazards.length ? act.hazards.filter(h => HAZARD_LIBRARY.some(x => x.id === h)) : t.hazards);
+      } else {
+        if (act.activity) document.getElementById("ahaActivity").value = act.activity;
+        if (act.rac && APPROVAL_BY_RAC[act.rac]) document.getElementById("ahaResidualRac").value = act.rac;
+        if (Array.isArray(act.hazards) && act.hazards.length) {
+          state.selectedHazards = new Set(act.hazards.filter(h => HAZARD_LIBRARY.some(x => x.id === h)));
+        }
+      }
+      if (act.deenergize === "YES" || act.deenergize === "NO") document.getElementById("ahaDeenergize").value = act.deenergize;
+      if (act.notes) document.getElementById("ahaNotes").value = act.notes;
+      renderHazardToggles();
+      renderAll();
+      switchView("aha");
+      document.getElementById("genAiModal").classList.remove("open");
+      showToast("ENG Form 6206 AHA auto-filled! Review & print.");
+    } else if (act.action === "set_scope") {
+      applyFacilityScope(act.facId, act.kind, act.basin);
+      renderAll();
+      showToast("Scope updated: " + getCurrentFacilityName());
+    } else if (act.action === "switch_view" && act.view) {
+      switchView(act.view);
+      document.getElementById("genAiModal").classList.remove("open");
+      showToast("Switched to " + act.view);
+    } else if (act.action === "prefill_loto") {
+      if (act.facId) applyFacilityScope(act.facId);
+      if (act.equip) document.getElementById("lotoEquip").value = act.equip;
+      if (act.energy) document.getElementById("lotoEnergy").value = act.energy;
+      if (act.holder) document.getElementById("lotoWho").value = act.holder;
+      switchView("loto");
+      document.getElementById("genAiModal").classList.remove("open");
+      showToast("LOTO form pre-filled — review & click '+ Log Active LOTO'.");
+    } else if (act.action === "prefill_nearmiss") {
+      if (act.facId) applyFacilityScope(act.facId);
+      if (act.sev) document.getElementById("nmSeverity").value = act.sev;
+      if (act.desc) document.getElementById("nmDesc").value = act.desc;
+      switchView("nearmiss");
+      document.getElementById("genAiModal").classList.remove("open");
+      showToast("Near-Miss form pre-filled — review & submit.");
+    } else if (act.action === "print_aha") {
+      printAhaPdf();
+    } else if (act.action === "download_aha_word") {
+      downloadAhaWord();
+    } else if (act.action === "print_loto") {
+      document.getElementById("btnPrintLoto").click();
+    } else if (act.action === "print_safety_brief") {
+      document.getElementById("btnPrintSafetyBrief").click();
+    }
+  }
+
+  function renderAiOutputWithActions(rawText) {
+    const actions = [];
+    const cleaned = String(rawText || "").replace(/\[\[ACTION:(\{[^\n]+\})\]\]/g, (_, jsonStr) => {
+      try { actions.push(JSON.parse(jsonStr)); } catch (_) {}
+      return "";
+    }).trim();
+    document.getElementById("aiResponseBox").textContent = cleaned;
+    const bar = document.getElementById("aiActionBar");
+    if (actions.length) {
+      bar.style.display = "flex";
+      bar.innerHTML = "";
+      actions.slice(0, 4).forEach(act => {
+        const btn = document.createElement("button");
+        btn.className = "btn btn-emerald btn-sm";
+        btn.textContent = "⚡ " + (act.label || act.action);
+        btn.addEventListener("click", () => executeAiAction(act));
+        bar.appendChild(btn);
+      });
+    } else {
+      bar.style.display = "none";
+      bar.innerHTML = "";
+    }
   }
 
   function buildLocalSafetyBrief(userQ) {
+    const qLow = String(userQ || "").toLowerCase();
     const fac = getCurrentFacilityName();
     const act = document.getElementById("ahaActivity").value || "Equipment Maintenance";
     const rac = document.getElementById("ahaResidualRac").value || "L";
     const exp = state.certs.filter(c => daysUntil(c.expires) < 0);
     const due = state.certs.filter(c => { const d = daysUntil(c.expires); return d >= 0 && d <= 30; });
+    const actions = [];
+
+    if (/how do i|new to|use ji-safety|cert csv/.test(qLow)) {
+      actions.push('[[ACTION:{"action":"switch_view","label":"Open ENG 6206 AHA Builder","view":"aha"}]]');
+      actions.push('[[ACTION:{"action":"switch_view","label":"Open LOTO & Training Radar","view":"loto"}]]');
+      actions.push('[[ACTION:{"action":"print_aha","label":"Print Current ENG 6206 PDF"}]]');
+      return [
+        `[JI-SAFETY QUICK-START GUIDE — ${fac}]`,
+        `1. Build an ENG Form 6206 AHA (60 sec): Pick your Lock/Dam in the top Scope Bar -> select a Job Template -> toggle any Hazard Points -> click "Print / Save Official PDF" or "Download Word (.doc)".`,
+        `2. Track Active LOTO (ENG Form 1927): Open "LOTO & Training Radar" to log active isolations and print a shift-change handoff sheet.`,
+        `3. Load Real Crew Certs: Click "CSV Template" on the LOTO & Training Radar tab to see the 4-column format, then click "Load Cert CSV". Everything auto-saves locally in your browser.`,
+        `4. Log a Near-Miss: Open "Near-Miss Log" to record a close call and copy a formatted ER 385-1-40 initial notice in 1 click.`,
+        ``,
+        actions.join("\n")
+      ].join("\n");
+    }
+
+    actions.push('[[ACTION:{"action":"print_aha","label":"Print ENG 6206 PDF"}]]');
+    if (exp.length || state.lotoList.length) actions.push('[[ACTION:{"action":"switch_view","label":"Open LOTO & Training Radar","view":"loto"}]]');
+
     return [
       `[INSTANT SAFETY SCREEN BRIEF — ${fac}]`,
       `Question: "${userQ}"`,
@@ -1281,7 +1499,8 @@
       `3. Crew Certification Radar: ${exp.length} EXPIRED cert(s) (do not assign to restricted tasks) and ${due.length} expiring within 30 days.`,
       `4. Near-Misses Logged: ${state.nearMisses.length} record(s) ready for ER 385-1-40 review.`,
       ``,
-      `(Tip: Click "Copy Prompt & Open GenAI.mil" for tailored EM 385-1-1 hazards/tailgate talks in Gemini for Government, or save your IL5 API key below for direct live POST.)`
+      `(Tip: Click "Copy Prompt & Open GenAI.mil" for tailored EM 385-1-1 hazards/tailgate talks with this playbook, or save your IL5 API key below for direct live POST + 1-click AHA auto-fill!)`,
+      actions.join("\n")
     ].join("\n");
   }
 
@@ -1291,30 +1510,48 @@
     const cfg = loadAiCfg();
     if (cfg.url && cfg.key) {
       box.textContent = "Sending live POST request to configured IL5 / GenAI.mil endpoint...";
+      document.getElementById("aiActionBar").style.display = "none";
       try {
-        const prompt = buildSafetyContextPrompt(q);
+        const userTurn = buildSafetyContextPrompt(q);
         const isGemini = /generateContent/i.test(cfg.url);
         const headers = { "Content-Type": "application/json" };
         let body;
         if (isGemini) {
           headers["x-goog-api-key"] = cfg.key;
-          body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
+          const contents = [
+            ...aiHistory.slice(-6).map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+            { role: "user", parts: [{ text: userTurn }] }
+          ];
+          body = JSON.stringify({
+            system_instruction: { parts: [{ text: activeAiContext }] },
+            contents
+          });
         } else {
           headers["Authorization"] = "Bearer " + cfg.key;
-          body = JSON.stringify({ model: cfg.model || "gemini-2.5-pro", messages: [{ role: "system", content: "You are a concise USACE EM 385-1-1 Safety Officer." }, { role: "user", content: prompt }] });
+          body = JSON.stringify({
+            model: cfg.model || "gemini-2.5-pro",
+            messages: [
+              { role: "system", content: activeAiContext },
+              ...aiHistory.slice(-6),
+              { role: "user", content: userTurn }
+            ]
+          });
         }
         const res = await fetch(cfg.url, { method: "POST", headers, body });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        box.textContent = json?.choices?.[0]?.message?.content || json?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(json, null, 2);
+        const reply = json?.choices?.[0]?.message?.content || json?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(json, null, 2);
+        aiHistory.push({ role: "user", content: q }, { role: "assistant", content: reply });
+        if (aiHistory.length > 10) aiHistory = aiHistory.slice(-10);
+        renderAiOutputWithActions(reply);
         showToast("Live GenAI response received!");
         return;
       } catch (err) {
-        box.textContent = `Direct API POST could not complete (${err.message}).\n\n` + buildLocalSafetyBrief(q);
+        renderAiOutputWithActions(`Direct API POST could not complete (${err.message}).\n\n` + buildLocalSafetyBrief(q));
         return;
       }
     }
-    box.textContent = buildLocalSafetyBrief(q);
+    renderAiOutputWithActions(buildLocalSafetyBrief(q));
   }
 
   function speakText(text) {
@@ -1348,14 +1585,19 @@
   document.getElementById("btnSpeakAi").addEventListener("click", () => speakText(document.getElementById("aiResponseBox").textContent));
   document.getElementById("btnStopSpeak").addEventListener("click", () => { window.speechSynthesis?.cancel(); showToast("Voice stopped."); });
   document.getElementById("btnCopyAiOut").addEventListener("click", () => {
-    navigator.clipboard?.writeText(document.getElementById("aiResponseBox").textContent).then(() => showToast("Copied safety brief!"));
+    copyTextSafe(document.getElementById("aiResponseBox").textContent, () => showToast("Copied safety brief!"));
+  });
+  document.getElementById("btnClearAiChat").addEventListener("click", () => {
+    aiHistory = [];
+    document.getElementById("aiQuestionInput").value = "";
+    document.getElementById("aiResponseBox").textContent = "Chat history cleared. Describe a job to auto-fill an AHA or pick a 1-click prompt above...";
+    document.getElementById("aiActionBar").style.display = "none";
+    showToast("AI chat history cleared.");
   });
   document.getElementById("btnSendGenAiMil").addEventListener("click", () => {
     const q = document.getElementById("aiQuestionInput").value.trim() || "Summarize our District safety posture on screen for Command.";
-    navigator.clipboard?.writeText(buildSafetyContextPrompt(q)).then(() => {
-      showToast("Safety prompt + screen state copied! Opening GenAI.mil...");
-      window.open("https://genai.mil", "_blank", "noopener");
-    });
+    copyTextSafe(buildFullCopyPrompt(q), () => showToast("Full EM 385-1-1 playbook + screen state copied! Paste into GenAI.mil."));
+    window.open("https://genai.mil", "_blank", "noopener");
   });
   document.getElementById("btnSaveAiCfg").addEventListener("click", () => {
     localStorage.setItem(AI_CFG_KEY, JSON.stringify({
@@ -1363,6 +1605,7 @@
       key: document.getElementById("aiApiKey").value.trim(),
       model: document.getElementById("aiApiModel").value.trim()
     }));
+    updateAiStatusBadge();
     showToast("Saved local IL5 API config in browser!");
   });
   document.getElementById("btnClearAiCfg").addEventListener("click", () => {
@@ -1388,6 +1631,11 @@
       if (saved && Array.isArray(saved.nearMisses)) state.nearMisses = saved.nearMisses;
     } catch (_) {}
   }
+
+  document.getElementById("btnResetSafetyDemo").addEventListener("click", () => {
+    localStorage.removeItem(SAFETY_STORE_KEY);
+    location.reload();
+  });
 
   document.getElementById("btnCertTemplate").addEventListener("click", () => {
     const csv = "\uFEFFEmployee,Facility,Certification,Expires_YYYY_MM_DD\r\n" +
@@ -1418,12 +1666,28 @@
   const _origRenderAll = renderAll;
   renderAll = function () { saveSafetyLocal(); _origRenderAll(); };
 
-  // Boot
-  loadSafetyLocal();
-  document.getElementById("ahaDate").value = new Date().toISOString().slice(0, 10);
-  renderScopeBar();
-  renderHazardToggles();
-  _origRenderAll();
+  // Boot (auto-load ./AI_CONTEXT.md when hosted on SharePoint/http(s))
+  async function bootSafety() {
+    loadSafetyLocal();
+    document.getElementById("ahaDate").value = new Date().toISOString().slice(0, 10);
+    renderScopeBar();
+    renderHazardToggles();
+    _origRenderAll();
+    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+      try {
+        const resCtx = await fetch("./AI_CONTEXT.md", { cache: "no-store" });
+        if (resCtx.ok) {
+          const txt = await resCtx.text();
+          if (txt && txt.trim().length > 100) {
+            activeAiContext = txt.trim();
+            aiContextSource = "Live AI_CONTEXT.md";
+          }
+        }
+      } catch (_) {}
+    }
+    updateAiStatusBadge();
+  }
+  bootSafety();
 })();
 </script>
 </body>
