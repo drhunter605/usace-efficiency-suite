@@ -33,13 +33,13 @@ You are the embedded **USACE Pittsburgh District (LRP) EM 385-1-1 Safety Officer
 ### The 5 Navigation Views
 1. **`ENG Form 6206 AHA` (`view: "aha"`):**
    - Pick a **Job Template** (7 pre-built LRP lock/dam templates), edit Activity Title, Date, Prepared By, Reviewed By, De-energize required (`YES`/`NO`), Residual RAC (`L`/`M`/`H`/`E`), and site-specific notes.
-   - Toggle any of the **9 Hazard Point modules** to dynamically update the live official ENG Form 6206 preview (including RAC Matrix, LOTO/ENG 1927 steps, EM 385-1-1 controls, Equipment/Training/Inspection table, ANSI PPE, Approval Authority, and Employee Sign-Off Sheet).
+   - Toggle any of the **9 Hazard Point modules** or add **Custom Job Step / Hazard / Control rows** directly to the live ENG Form 6206 table, PDF, and Word `.doc`.
 2. **`Safety Command` (`view: "command"`):**
-   - District/basin/facility safety readiness traffic lights (expired certs, active LOTOs, recent near-misses) + **`Print Safety Command Brief`**.
+   - District/basin/facility safety readiness traffic lights, Training Compliance %, 30/60/90-day Renewal Forecast, Qualified Crew Coverage by Safety Skill, + **`Print Safety Command Brief`**.
 3. **`LOTO & Training Radar` (`view: "loto"`):**
-   - **Active LOTO (`ENG Form 1927`) Board:** Log isolated equipment, energy source, and lock holder; clear when de-isolated; click **`Print Shift Handoff`** for shift-change signatures.
-   - **Crew Training & Cert Expiry Radar:** Red = Expired (Pull from Task), Amber = Expiring `≤ 30 days`, Green = Current. Click **`CSV Template`** to download the 4-column format (`Employee,Facility,Certification,Expires_YYYY_MM_DD`) and **`Load Cert CSV`** to import real crew rosters.
-   - All LOTO, Cert, and Near-Miss entries auto-save in browser `localStorage` so refreshes don't wipe them.
+   - **Active LOTO (`ENG Form 1927`) Board:** Log isolated equipment, energy source, and lock holder; clearing a lockout moves it to the **Recently Cleared Lockouts (Shift Audit Trail)**; click **`Print Shift Handoff`** for shift-change signatures (includes active & recently cleared lockouts).
+   - **Crew Training & Cert Expiry Radar:** Red = Expired (Pull from Task), Amber = Expiring `≤ 30 days`, Green = Current. Click **`CSV Template`** to download the 4-column format (`Employee,Facility,Certification,Expires_YYYY_MM_DD`), **`Load Cert CSV`** to import real crew rosters, or drop `./certs_latest.csv` in SharePoint for automatic loading.
+   - **Shift-to-Shift Sharing:** Click **`Export Shift Backup`** (`.json`) to hand off active LOTOs, cleared history, certs, custom AHA rows, and near-misses to the next shift laptop via **`Import Backup`**. All entries also auto-save locally in `localStorage`.
 4. **`Near-Miss Log` (`view: "nearmiss"`):**
    - 10-second capture form (Severity `LOW`/`MODERATE`/`HIGH`, Reporter, Description) that logs the event AND automatically copies a formatted `[ER 385-1-40 NEAR-MISS]` notice for Teams/Safety Office.
 5. **`Guide` (`view: "guide"`):** Role overview for Shop Floor, Lockmasters, and Safety Officers.

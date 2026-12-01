@@ -395,8 +395,19 @@
       <div class="hazard-grid" id="hazardToggleGrid"></div>
 
       <div style="margin-top:14px;">
-        <label class="fld">Optional Site-Specific Notes / Additional Custom Hazard</label>
+        <label class="fld">Optional Site-Specific Notes / Additional Context</label>
         <input type="text" id="ahaNotes" placeholder="e.g., Coordinate with auxiliary chamber tow lockages; river stage rising — monitor tailwater.">
+      </div>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <label class="fld">Add a Custom Job Step / Hazard Row Directly to ENG Form 6206 (Optional)</label>
+        <div class="form-grid" style="margin-top:4px;">
+          <input type="text" id="customStepInput" placeholder="Job Step (e.g., Pull Hydraulic Hose)">
+          <input type="text" id="customHazInput" placeholder="Hazard (e.g., High-pressure oil spray)">
+          <input type="text" id="customCtrlInput" placeholder="Safety Control (e.g., Bleed to 0 PSI, wear face shield)">
+          <button class="btn btn-emerald btn-sm" id="btnAddCustomRow">+ Add Row to Form</button>
+        </div>
+        <div id="customAhaRowsList" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;"></div>
       </div>
     </div>
 
@@ -498,6 +509,10 @@
             <tbody></tbody>
           </table>
         </div>
+        <details class="page-guide" style="margin-top:10px; margin-bottom:0;">
+          <summary><span>&#128221; Recently Cleared Lockouts (Shift Handoff Audit Trail)</span><span id="clearedLotoCount">0 cleared &#9662;</span></summary>
+          <div id="clearedLotoList" style="margin-top:6px; font-size:12px;"></div>
+        </details>
       </div>
 
       <div class="card">
@@ -511,6 +526,11 @@
             <label class="btn btn-blue btn-sm" style="cursor:pointer;">
               Load Cert CSV
               <input type="file" id="certCsvInput" accept=".csv,.tsv,.txt" style="display:none;">
+            </label>
+            <button class="btn btn-emerald btn-sm" id="btnExportSafetyBackup" title="Save LOTO, Certs & Near-Misses to share with next shift">Export Shift Backup</button>
+            <label class="btn btn-sm" style="cursor:pointer;" title="Load a Shift Backup (.json) file from another laptop">
+              Import Backup
+              <input type="file" id="importSafetyBackupInput" accept=".json" style="display:none;">
             </label>
             <button class="btn btn-sm" id="btnResetSafetyDemo" title="Clear local saved entries and restore sample data">Reset Demo</button>
           </div>
@@ -813,6 +833,8 @@
     scopeBasin: "ALL",
     scopeFacId: "emsworth",
     selectedHazards: new Set(TEMPLATES.MOTOR_MAINT.hazards),
+    customAhaRows: [],
+    clearedLotos: [],
     lotoList: [
       { id: 1, site: "Emsworth L&D", equip: "Landwall Miter Gate #2 HPU & Breaker #4", energy: "Electrical + Hydraulic", holder: "M. Kowalski", date: new Date().toISOString().slice(0,10) },
       { id: 2, site: "Montgomery L&D", equip: "Spillway Gate #6 Drive Motor Disconnect", energy: "Electrical (480V)", holder: "R. Miller", date: new Date().toISOString().slice(0,10) }
@@ -1050,6 +1072,7 @@
             <td>${taskCtrlList}</td>
             <td style="text-align:center;font-weight:bold;">${esc(rac)}</td>
           </tr>
+          ${state.customAhaRows.map(r => `<tr><td><b>${esc((r.step || "CUSTOM STEP").toUpperCase())}</b></td><td>${esc(r.hazard)}</td><td>${esc(r.control)}</td><td style="text-align:center;font-weight:bold;">${esc(rac)}</td></tr>`).join("")}
           <tr>
             <td><b>CLEAN UP, STORAGE &amp; DEBRIEFING:</b><br>Inspect/clean/store tools and conduct post-job safety debriefing.</td>
             <td>1. Damaged tools stored.<br>2. Chemical/environmental residue.</td>
@@ -1234,9 +1257,40 @@
       ? lotos.map(l => `<tr><td><b>${esc(l.site)}</b></td><td>${esc(l.equip)}</td><td><span class="pill pill-amber">${esc(l.energy)}</span></td><td>${esc(l.holder)}</td><td><button class="btn btn-sm" data-clear-loto="${l.id}">Clear</button></td></tr>`).join("")
       : `<tr><td colspan="5" style="text-align:center;color:#71717a;padding:16px;">No active LOTO isolations in this scope.</td></tr>`;
     document.querySelectorAll("[data-clear-loto]").forEach(b => b.addEventListener("click", () => {
-      state.lotoList = state.lotoList.filter(x => x.id !== Number(b.dataset.clearLoto));
-      renderAll(); showToast("LOTO cleared from active board.");
+      const id = Number(b.dataset.clearLoto);
+      const found = state.lotoList.find(x => x.id === id);
+      if (found) {
+        state.clearedLotos.unshift({ ...found, clearedAt: new Date().toLocaleString() });
+        if (state.clearedLotos.length > 15) state.clearedLotos = state.clearedLotos.slice(0, 15);
+      }
+      state.lotoList = state.lotoList.filter(x => x.id !== id);
+      renderAll(); showToast("Lockout cleared and logged in Shift Audit Trail.");
     }));
+
+    // Recently Cleared Lockouts (Shift Audit Trail)
+    const clearedScoped = state.clearedLotos.filter(l => inScope(l.site));
+    const clearedCnt = document.getElementById("clearedLotoCount");
+    if (clearedCnt) clearedCnt.textContent = `${clearedScoped.length} cleared ▾`;
+    const clearedEl = document.getElementById("clearedLotoList");
+    if (clearedEl) {
+      clearedEl.innerHTML = clearedScoped.length
+        ? clearedScoped.map(l => `<div style="padding:5px 0; border-bottom:1px solid var(--border); color:#a1a1aa;"><strong style="color:#e4e4e7;">${esc(l.site)}</strong> &mdash; ${esc(l.equip)} (${esc(l.energy)}, held by ${esc(l.holder)}) &bull; <span style="color:#6ee7b7;">Cleared ${esc(l.clearedAt)}</span></div>`).join("")
+        : `<div class="muted">No lockouts cleared yet in this scope.</div>`;
+    }
+
+    // Render Custom AHA Rows list
+    const customListEl = document.getElementById("customAhaRowsList");
+    if (customListEl) {
+      customListEl.innerHTML = state.customAhaRows.map((r, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#111216; border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:12px;">
+          <div><strong style="color:#6ee7b7;">${esc(r.step)}</strong> &bull; <strong>Hazard:</strong> ${esc(r.hazard)} &bull; <strong>Control:</strong> ${esc(r.control)}</div>
+          <button class="btn btn-sm" data-rm-custom-row="${i}">Remove</button>
+        </div>`).join("");
+      customListEl.querySelectorAll("[data-rm-custom-row]").forEach(btn => btn.addEventListener("click", () => {
+        state.customAhaRows.splice(Number(btn.dataset.rmCustomRow), 1);
+        renderAll(); showToast("Removed custom AHA row.");
+      }));
+    }
 
     // Cert Table
     document.querySelector("#certTable tbody").innerHTML = certs.length
@@ -1321,11 +1375,25 @@
     renderAll(); showToast("Active LOTO logged!");
   });
 
+  document.getElementById("btnAddCustomRow").addEventListener("click", () => {
+    const step = document.getElementById("customStepInput").value.trim() || "Site-Specific Task Step";
+    const hazard = document.getElementById("customHazInput").value.trim();
+    const control = document.getElementById("customCtrlInput").value.trim();
+    if (!hazard || !control) { showToast("Enter both a Hazard and a Safety Control."); return; }
+    state.customAhaRows.push({ step, hazard, control });
+    document.getElementById("customStepInput").value = "";
+    document.getElementById("customHazInput").value = "";
+    document.getElementById("customCtrlInput").value = "";
+    renderAll(); showToast("Added custom hazard row to ENG Form 6206!");
+  });
+
   document.getElementById("btnPrintLoto").addEventListener("click", () => {
-    const rows = state.lotoList.map(l => `<tr><td>${esc(l.site)}</td><td>${esc(l.equip)}</td><td>${esc(l.energy)}</td><td>${esc(l.holder)}</td><td>${esc(l.date)}</td></tr>`).join("");
+    const rows = state.lotoList.map(l => `<tr><td>${esc(l.site)}</td><td>${esc(l.equip)}</td><td>${esc(l.energy)}</td><td>${esc(l.holder)}</td><td>${esc(l.date)}</td></tr>`).join("") || "<tr><td colspan='5'>No active lockouts</td></tr>";
+    const clrRows = state.clearedLotos.slice(0, 10).map(l => `<tr><td>${esc(l.site)}</td><td>${esc(l.equip)}</td><td>${esc(l.holder)}</td><td>${esc(l.clearedAt)}</td></tr>`).join("");
+    const clrSec = clrRows ? `<h3>Recently Cleared Lockouts (Audit Trail)</h3><table><tr><th>Facility</th><th>Equipment</th><th>Holder</th><th>Cleared At</th></tr>${clrRows}</table>` : "";
     const win = window.open("", "_blank");
     if (!win) { showToast("Allow pop-ups to Print LOTO Shift Handoff."); return; }
-    win.document.write(`<html><head><title>LOTO Shift Handoff</title><style>body{font-family:Arial;margin:24px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #000;padding:6px;text-align:left;}</style></head><body><h2>USACE LRP — ACTIVE LOTO / ENG FORM 1927 SHIFT HANDOFF (${new Date().toISOString().slice(0,10)})</h2><table><tr><th>Facility</th><th>Isolated Equipment</th><th>Energy Source</th><th>Lock Holder</th><th>Date</th></tr>${rows}</table><p style="margin-top:24px;">Outgoing Shift Lead: ______________________ &nbsp;&nbsp; Incoming Shift Lead: ______________________</p></body></html>`);
+    win.document.write(`<html><head><title>LOTO Shift Handoff</title><style>body{font-family:Arial;margin:24px;}table{width:100%;border-collapse:collapse;margin-bottom:14px;}th,td{border:1px solid #000;padding:6px;text-align:left;}</style></head><body><h2>USACE LRP — ACTIVE LOTO / ENG FORM 1927 SHIFT HANDOFF (${new Date().toISOString().slice(0,10)})</h2><table><tr><th>Facility</th><th>Isolated Equipment</th><th>Energy Source</th><th>Lock Holder</th><th>Date</th></tr>${rows}</table>${clrSec}<p style="margin-top:24px;">Outgoing Shift Lead: ______________________ &nbsp;&nbsp; Incoming Shift Lead: ______________________</p></body></html>`);
     win.document.close(); setTimeout(() => win.print(), 250);
   });
 
@@ -1704,12 +1772,12 @@
     showToast("Cleared saved API key.");
   });
 
-  // Local persistence so LOTO, Certs & Near-Misses survive browser refresh (F5)
+  // Local persistence so LOTO, Cleared History, Certs, Custom AHA Rows & Near-Misses survive browser refresh (F5)
   const SAFETY_STORE_KEY = "ji_safety_local_state_v1";
   function saveSafetyLocal() {
     try {
       localStorage.setItem(SAFETY_STORE_KEY, JSON.stringify({
-        lotoList: state.lotoList, certs: state.certs, nearMisses: state.nearMisses
+        lotoList: state.lotoList, clearedLotos: state.clearedLotos, certs: state.certs, nearMisses: state.nearMisses, customAhaRows: state.customAhaRows
       }));
     } catch (_) {}
   }
@@ -1717,10 +1785,49 @@
     try {
       const saved = JSON.parse(localStorage.getItem(SAFETY_STORE_KEY) || "null");
       if (saved && Array.isArray(saved.lotoList)) state.lotoList = saved.lotoList;
+      if (saved && Array.isArray(saved.clearedLotos)) state.clearedLotos = saved.clearedLotos;
       if (saved && Array.isArray(saved.certs)) state.certs = saved.certs;
       if (saved && Array.isArray(saved.nearMisses)) state.nearMisses = saved.nearMisses;
+      if (saved && Array.isArray(saved.customAhaRows)) state.customAhaRows = saved.customAhaRows;
     } catch (_) {}
   }
+
+  document.getElementById("btnExportSafetyBackup").addEventListener("click", () => {
+    const payload = JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      lotoList: state.lotoList,
+      clearedLotos: state.clearedLotos,
+      certs: state.certs,
+      nearMisses: state.nearMisses,
+      customAhaRows: state.customAhaRows
+    }, null, 2);
+    const blob = new Blob([payload], { type: "application/json;charset=utf-8;" });
+    const u = URL.createObjectURL(blob); const a = document.createElement("a");
+    a.href = u; a.download = `JI-SAFETY_Shift_Backup_${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(u), 1000);
+    showToast("Exported Shift Backup (.json) to share with next shift!");
+  });
+
+  document.getElementById("importSafetyBackupInput").addEventListener("change", e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (Array.isArray(data.lotoList)) state.lotoList = data.lotoList;
+        if (Array.isArray(data.clearedLotos)) state.clearedLotos = data.clearedLotos;
+        if (Array.isArray(data.certs)) state.certs = data.certs;
+        if (Array.isArray(data.nearMisses)) state.nearMisses = data.nearMisses;
+        if (Array.isArray(data.customAhaRows)) state.customAhaRows = data.customAhaRows;
+        renderAll();
+        showToast("Imported Shift Backup successfully!");
+      } catch (_) {
+        showToast("Could not read backup file — make sure it is a JI-SAFETY .json backup.");
+      }
+    };
+    r.readAsText(f);
+  });
 
   document.getElementById("btnResetSafetyDemo").addEventListener("click", () => {
     localStorage.removeItem(SAFETY_STORE_KEY);
@@ -1756,7 +1863,7 @@
   const _origRenderAll = renderAll;
   renderAll = function () { saveSafetyLocal(); _origRenderAll(); };
 
-  // Boot (auto-load ./AI_CONTEXT.md when hosted on SharePoint/http(s))
+  // Boot (auto-load ./AI_CONTEXT.md and optional ./certs_latest.csv when hosted on SharePoint/http(s))
   async function bootSafety() {
     loadSafetyLocal();
     document.getElementById("ahaDate").value = new Date().toISOString().slice(0, 10);
@@ -1771,6 +1878,21 @@
           if (txt && txt.trim().length > 100) {
             activeAiContext = txt.trim();
             aiContextSource = "Live AI_CONTEXT.md";
+          }
+        }
+      } catch (_) {}
+      try {
+        const resCerts = await fetch("./certs_latest.csv", { cache: "no-store" });
+        if (resCerts.ok) {
+          const parsed = parseCSV(await resCerts.text());
+          if (parsed.length >= 2) {
+            state.certs = parsed.slice(1).map(cols => ({
+              emp: cols[0] || "Employee",
+              site: cols[1] || getCurrentFacilityName(),
+              cert: cols[2] || "Safety Cert",
+              expires: cols[3] || offsetDate(90)
+            }));
+            _origRenderAll();
           }
         }
       } catch (_) {}

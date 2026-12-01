@@ -2351,9 +2351,16 @@
     { key: "cost", label: "Est. / Actual Cost ($)", rx: /cost|amt|amount|total/i }
   ];
 
+  const COL_MAP_KEY = "ji_fem_saved_col_map_v1";
+  function loadSavedColMap() {
+    try { return JSON.parse(localStorage.getItem(COL_MAP_KEY) || "{}"); } catch { return {}; }
+  }
+
   function buildMapperUI(headers) {
+    const saved = loadSavedColMap();
     document.getElementById("femMapperGrid").innerHTML = MAP_FIELDS.map(f => {
-      const guess = headers.find(h => f.rx.test(h)) || "";
+      const remembered = saved[f.key] && headers.includes(saved[f.key]) ? saved[f.key] : "";
+      const guess = remembered || headers.find(h => f.rx.test(h)) || "";
       const opts = `<option value="">(Not in file)</option>` + headers.map(h => `<option value="${esc(h)}" ${h === guess ? "selected" : ""}>${esc(h)}</option>`).join("");
       return `<div><label>${esc(f.label)}</label><select data-map-key="${f.key}">${opts}</select></div>`;
     }).join("");
@@ -2404,6 +2411,7 @@
     if (!state.pendingFemCSV) return;
     const map = {};
     document.querySelectorAll("[data-map-key]").forEach(s => map[s.dataset.mapKey] = s.value);
+    try { localStorage.setItem(COL_MAP_KEY, JSON.stringify(map)); } catch (_) {}
     const femRows = state.pendingFemCSV.data.map((row, idx) => ({
       woNum: (map.woNum && row[map.woNum]) || ("WO-" + (idx + 1)),
       site: (map.site && row[map.site]) || "District Facility",
