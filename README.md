@@ -6,6 +6,10 @@ Self-contained, read-only, single-file HTML/JS tools designed to run **100% offl
 
 ## Tools Included
 
+0. **`ji_hub.html` — USACE LRP Command Hub (Unified Teams Switcher)**
+   - Single-tab dark command wrapper that switches seamlessly between **JI-FEM**, **JI-SAFETY**, and **District Helper** while keeping each tool's loaded CSV / form state alive in memory.
+   - Auto-detects `.aspx` (SharePoint/Teams) vs. `.html` (local Edge) in either subfolder or flat-folder layouts, and includes a **`⚙️ Channel URLs`** setting to link directly to your standalone Teams channels (Single Source of Truth).
+
 1. **`ji_fem/ji_fem.html` — JI-FEM Maintenance Command Overlay**
    - JIDAM-inspired dark tactical UI for **USACE FEM (IBM Maximo)** + **CEFMS PR&Cs**.
    - **3-Step Cascading Scope Bar:** `All Assets Overview (38)` / `All Locks & Dams (22)` / `All Flood Control (16)` → River/Basin → Specific Facility.

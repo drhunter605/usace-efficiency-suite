@@ -2443,17 +2443,20 @@
     const d = buildDemoData();
     loadDataset(d.fem, d.cefms, "LRP DEMO DATA • READ-ONLY OVERLAY");
     if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-      try {
-        const resCtx = await fetch("./AI_CONTEXT.md", { cache: "no-store" });
-        if (resCtx.ok) {
-          const txt = await resCtx.text();
-          if (txt && txt.trim().length > 100) {
-            activeAiContext = txt.trim();
-            aiContextSource = "Live AI_CONTEXT.md";
-            updateAiStatusBadge();
+      for (const ctxFile of ["./JI_FEM_AI_CONTEXT.md", "./AI_CONTEXT.md"]) {
+        try {
+          const resCtx = await fetch(ctxFile, { cache: "no-store" });
+          if (resCtx.ok) {
+            const txt = await resCtx.text();
+            if (txt && txt.trim().length > 100) {
+              activeAiContext = txt.trim();
+              aiContextSource = `Live ${ctxFile.replace("./", "")}`;
+              updateAiStatusBadge();
+              break;
+            }
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
       try {
         const resFem = await fetch("./fem_latest.csv", { cache: "no-store" });
         if (resFem.ok) {

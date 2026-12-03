@@ -1871,16 +1871,19 @@
     renderHazardToggles();
     _origRenderAll();
     if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-      try {
-        const resCtx = await fetch("./AI_CONTEXT.md", { cache: "no-store" });
-        if (resCtx.ok) {
-          const txt = await resCtx.text();
-          if (txt && txt.trim().length > 100) {
-            activeAiContext = txt.trim();
-            aiContextSource = "Live AI_CONTEXT.md";
+      for (const ctxFile of ["./JI_SAFETY_AI_CONTEXT.md", "./AI_CONTEXT.md"]) {
+        try {
+          const resCtx = await fetch(ctxFile, { cache: "no-store" });
+          if (resCtx.ok) {
+            const txt = await resCtx.text();
+            if (txt && txt.trim().length > 100) {
+              activeAiContext = txt.trim();
+              aiContextSource = `Live ${ctxFile.replace("./", "")}`;
+              break;
+            }
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
       try {
         const resCerts = await fetch("./certs_latest.csv", { cache: "no-store" });
         if (resCerts.ok) {

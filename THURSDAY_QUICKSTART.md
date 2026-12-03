@@ -33,14 +33,22 @@ Download these two single files (open each file → click **Download raw file**)
 
 ---
 
-## Step 4 — Pin Inside Microsoft Teams (3 Minutes)
-1. Rename a copy of each file:
-   - `ji_fem.html` → **`ji_fem.aspx`**
-   - `ji_safety.html` → **`ji_safety.aspx`**
-2. Upload both `.aspx` files to a private/test Teams channel's **Files** tab (SharePoint).
-3. Click the file in Teams:
-   - **If it opens and renders in-browser:** Click **`+` (Add a tab) → Website / SharePoint** and pin both as live tabs!
-   - **If SharePoint downloads the file instead:** Custom Scripts are disabled on that SharePoint site — keep the `.html` files in the Teams **Files** folder (or shared drive) and have staff double-click them in Edge (100% identical experience).
+## Step 4 — Pin Inside Microsoft Teams (3-Chat / Channel Setup — 5 Minutes)
+
+You can run **`JI-FEM`** and **`JI-SAFETY`** independently in their own Teams chats/channels **and** bring them together in a central **Hub** chat/channel:
+
+1. **Chat / Channel 1 (`JI-FEM` Standalone):**
+   - Upload `ji_fem.aspx` (renamed copy of `ji_fem/ji_fem.html`), `ji_fem/AI_CONTEXT.md`, and `ji_fem/README.md` to that channel's **Files** tab.
+   - Click **`+` (Add a tab) → Website / SharePoint** and pin **`ji_fem.aspx`**.
+2. **Chat / Channel 2 (`JI-SAFETY` Standalone):**
+   - Upload `ji_safety.aspx` (renamed copy of `ji_safety/ji_safety.html`), `ji_safety/AI_CONTEXT.md`, and `ji_safety/README.md` to that channel's **Files** tab.
+   - Click **`+` (Add a tab) → Website / SharePoint** and pin **`ji_safety.aspx`**.
+3. **Chat / Channel 3 (`Command Hub` — Both Together):**
+   - **Option A (Fastest — Single Source of Truth):** Pin two tabs in the Hub pointing directly to the SharePoint `.aspx` URLs from Channels 1 & 2, **or** upload **`ji_hub.aspx`** (renamed `ji_hub.html`), pin it as one tab, and click **`⚙️ Channel URLs`** inside the Hub to paste both standalone `.aspx` URLs.
+   - **Option B (Self-Contained Hub Folder):** Upload `ji_hub.aspx` plus the `ji_fem/` and `ji_safety/` subfolders (or drop both `.aspx` files in one flat folder and rename their playbooks to `JI_FEM_AI_CONTEXT.md` and `JI_SAFETY_AI_CONTEXT.md` — both apps check those filenames automatically before falling back to `AI_CONTEXT.md`).
+4. **SharePoint `.aspx` Check:**
+   - **If `.aspx` opens and renders in-browser:** You're live as native Teams tabs!
+   - **If SharePoint downloads the file instead:** Custom Scripts are disabled on that SharePoint site — keep the `.html` files (`ji_hub.html`, `ji_fem.html`, `ji_safety.html`) in the Teams **Files** folder (or shared drive) and have staff double-click them in Edge (100% identical experience).
 
 ---
 

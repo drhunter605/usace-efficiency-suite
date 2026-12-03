@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USACE LRP Command Hub — JI-FEM &amp; JI-SAFETY</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #111216;
+    --card: #18181b;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-hi: rgba(255, 255, 255, 0.22);
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --dim: #71717a;
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.16);
+    --blue-border: rgba(59, 130, 246, 0.48);
+    --emerald: #34d399;
+    --emerald-soft: rgba(16, 185, 129, 0.15);
+    --emerald-border: rgba(52, 211, 153, 0.45);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.16);
+    --amber-border: rgba(245, 158, 11, 0.45);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+  }
+
+  .hub-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .hub-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 14px;
+    background: linear-gradient(180deg, #13151b 0%, #0d0e12 100%);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .hub-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .hub-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+  }
+
+  .hub-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .hub-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .hub-tab {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hub-tab:hover {
+    color: var(--text);
+    border-color: var(--border-hi);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .hub-tab.active[data-tool="fem"] {
+    color: #dbeafe;
+    background: var(--blue-soft);
+    border-color: var(--blue-border);
+  }
+
+  .hub-tab.active[data-tool="safety"] {
+    color: #d1fae5;
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+  }
+
+  .hub-tab.active[data-tool="helper"] {
+    color: #fef3c7;
+    background: var(--amber-soft);
+    border-color: var(--amber-border);
+  }
+
+  .hub-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hub-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+  }
+
+  .hub-btn:hover {
+    color: var(--text);
+    border-color: var(--border-hi);
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .hub-stage {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    background: var(--bg);
+  }
+
+  .tool-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--bg);
+    display: none;
+  }
+
+  .tool-frame.active {
+    display: block;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 620px;
+    background: var(--panel);
+    border: 1px solid var(--border-hi);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  }
+
+  .modal h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+  }
+
+  .modal p {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .field {
+    margin-bottom: 12px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+
+  .field input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-hi);
+    background: #09090b;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .field .hint {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--dim);
+    font-family: var(--mono);
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: #18181b;
+    border: 1px solid var(--emerald-border);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: all 0.2s ease;
+    z-index: 1000;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="hub-shell">
+  <header class="hub-bar">
+    <div class="hub-brand">
+      <span class="hub-dot"></span>
+      <span>USACE LRP COMMAND HUB</span>
+      <span class="hub-tag" id="modeTag">ZERO-ATO • LOCAL/TEAMS</span>
+    </div>
+
+    <nav class="hub-tabs" aria-label="USACE Suite Tools">
+      <button class="hub-tab active" data-tool="fem" id="tab-fem">🔧 JI-FEM Maintenance</button>
+      <button class="hub-tab" data-tool="safety" id="tab-safety">🦺 JI-SAFETY (EM 385-1-1)</button>
+      <button class="hub-tab" data-tool="helper" id="tab-helper">📊 District Helper</button>
+    </nav>
+
+    <div class="hub-actions">
+      <a class="hub-btn" id="btnPopOut" href="#" target="_blank" rel="noopener noreferrer" title="Open active tool in its own browser tab">↗ Open Tab</a>
+      <button class="hub-btn" id="btnReload" title="Reload active tool">↻ Reload</button>
+      <button class="hub-btn" id="btnConfig" title="Configure standalone Teams / SharePoint channel URLs">⚙️ Channel URLs</button>
+    </div>
+  </header>
+
+  <main class="hub-stage">
+    <iframe class="tool-frame active" id="frame-fem" title="JI-FEM Maintenance Command Overlay"></iframe>
+    <iframe class="tool-frame" id="frame-safety" title="JI-SAFETY EM 385-1-1 & ENG Form 6206"></iframe>
+    <iframe class="tool-frame" id="frame-helper" title="USACE District Helper"></iframe>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="cfgModal" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+  <div class="modal">
+    <h2 id="cfgTitle">⚙️ Hub Tool URLs (Teams / SharePoint Single Source of Truth)</h2>
+    <p>
+      Leave blank to auto-detect files in this folder or subfolders (<code>./ji_fem/</code>, <code>./ji_safety/</code>, <code>./hub4_district_utility/</code>).
+      To link directly to your standalone Teams channels so you only maintain one copy of each tool, paste their SharePoint <code>.aspx</code> URLs below (saved locally in your browser).
+    </p>
+
+    <div class="field">
+      <label for="urlFem">JI-FEM URL (optional override)</label>
+      <input id="urlFem" type="text" placeholder="Auto-detect (e.g. ./ji_fem/ji_fem.aspx or https://.../ji_fem.aspx)">
+      <div class="hint" id="resolvedFem"></div>
+    </div>
+
+    <div class="field">
+      <label for="urlSafety">JI-SAFETY URL (optional override)</label>
+      <input id="urlSafety" type="text" placeholder="Auto-detect (e.g. ./ji_safety/ji_safety.aspx or https://.../ji_safety.aspx)">
+      <div class="hint" id="resolvedSafety"></div>
+    </div>
+
+    <div class="field">
+      <label for="urlHelper">District Helper URL (optional override)</label>
+      <input id="urlHelper" type="text" placeholder="Auto-detect (e.g. ./hub4_district_utility/hub4_utility.aspx)">
+      <div class="hint" id="resolvedHelper"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="hub-btn" id="btnResetCfg">Reset to Auto-Detect</button>
+      <div style="display:flex; gap:8px;">
+        <button class="hub-btn" id="btnCancelCfg">Cancel</button>
+        <button class="hub-btn btn-primary" id="btnSaveCfg">Save &amp; Apply</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORE_KEY = "ji_hub_custom_urls_v1";
+  const isAspx = window.location.pathname.toLowerCase().endsWith(".aspx");
+  const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+  const params = new URLSearchParams(window.location.search);
+
+  const CANDIDATES = {
+    fem: isAspx
+      ? ["./ji_fem/ji_fem.aspx", "./ji_fem.aspx", "./ji_fem/ji_fem.html", "./ji_fem.html"]
+      : ["./ji_fem/ji_fem.html", "./ji_fem.html", "./ji_fem/ji_fem.aspx", "./ji_fem.aspx"],
+    safety: isAspx
+      ? ["./ji_safety/ji_safety.aspx", "./ji_safety.aspx", "./ji_safety/ji_safety.html", "./ji_safety.html"]
+      : ["./ji_safety/ji_safety.html", "./ji_safety.html", "./ji_safety/ji_safety.aspx", "./ji_safety.aspx"],
+    helper: isAspx
+      ? ["./hub4_district_utility/hub4_utility.aspx", "./hub4_utility.aspx", "./hub4_district_utility/hub4_utility.html", "./hub4_utility.html"]
+      : ["./hub4_district_utility/hub4_utility.html", "./hub4_utility.html", "./hub4_district_utility/hub4_utility.aspx", "./hub4_utility.aspx"]
+  };
+
+  const resolvedUrls = { fem: "", safety: "", helper: "" };
+  const loadedFrames = { fem: false, safety: false, helper: false };
+  let activeTool = "fem";
+
+  document.getElementById("modeTag").textContent = isAspx
+    ? "TEAMS / SHAREPOINT (.ASPX)"
+    : (isHttp ? "WEB HOSTED (.HTML)" : "OFFLINE EDGE (.HTML)");
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function loadCustomUrls() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch { return {}; }
+  }
+
+  function saveCustomUrls(obj) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (_) {}
+  }
+
+  async function resolveToolUrl(tool) {
+    const qVal = (params.get(tool) || "").trim();
+    if (qVal) return qVal;
+
+    const saved = loadCustomUrls();
+    if (saved[tool] && saved[tool].trim()) return saved[tool].trim();
+
+    const list = CANDIDATES[tool];
+    if (!isHttp) return list[0];
+
+    for (const candidate of list) {
+      try {
+        const res = await fetch(candidate, { method: "HEAD", cache: "no-store" });
+        if (res.ok) return candidate;
+        if (res.status === 405) {
+          const resGet = await fetch(candidate, { cache: "no-store" });
+          if (resGet.ok) return candidate;
+        }
+      } catch (_) {}
+    }
+    return list[0];
+  }
+
+  async function ensureLoaded(tool, forceReload = false) {
+    const frame = document.getElementById(`frame-${tool}`);
+    if (!resolvedUrls[tool] || forceReload) {
+      resolvedUrls[tool] = await resolveToolUrl(tool);
+    }
+    if (!loadedFrames[tool] || forceReload) {
+      frame.src = resolvedUrls[tool];
+      loadedFrames[tool] = true;
+    }
+    if (tool === activeTool) {
+      document.getElementById("btnPopOut").href = resolvedUrls[tool];
+    }
+  }
+
+  async function switchTool(tool) {
+    if (!CANDIDATES[tool]) return;
+    activeTool = tool;
+    document.querySelectorAll(".hub-tab").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tool === tool);
+    });
+    document.querySelectorAll(".tool-frame").forEach(fr => {
+      fr.classList.toggle("active", fr.id === `frame-${tool}`);
+    });
+    await ensureLoaded(tool, false);
+  }
+
+  document.querySelectorAll(".hub-tab").forEach(btn => {
+    btn.addEventListener("click", () => switchTool(btn.dataset.tool));
+  });
+
+  document.getElementById("btnReload").addEventListener("click", async () => {
+    await ensureLoaded(activeTool, true);
+    showToast(`Reloaded ${activeTool.toUpperCase()}`);
+  });
+
+  // Settings Modal
+  const modal = document.getElementById("cfgModal");
+  async function openCfg() {
+    const saved = loadCustomUrls();
+    document.getElementById("urlFem").value = saved.fem || "";
+    document.getElementById("urlSafety").value = saved.safety || "";
+    document.getElementById("urlHelper").value = saved.helper || "";
+    for (const key of ["fem", "safety", "helper"]) {
+      const r = resolvedUrls[key] || await resolveToolUrl(key);
+      const labelEl = document.getElementById("resolved" + key.charAt(0).toUpperCase() + key.slice(1));
+      labelEl.textContent = `Current target: ${r}`;
+    }
+    modal.classList.add("open");
+  }
+
+  function closeCfg() { modal.classList.remove("open"); }
+
+  document.getElementById("btnConfig").addEventListener("click", openCfg);
+  document.getElementById("btnCancelCfg").addEventListener("click", closeCfg);
+  modal.addEventListener("click", e => { if (e.target === modal) closeCfg(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && modal.classList.contains("open")) closeCfg(); });
+
+  document.getElementById("btnSaveCfg").addEventListener("click", async () => {
+    saveCustomUrls({
+      fem: document.getElementById("urlFem").value.trim(),
+      safety: document.getElementById("urlSafety").value.trim(),
+      helper: document.getElementById("urlHelper").value.trim()
+    });
+    resolvedUrls.fem = resolvedUrls.safety = resolvedUrls.helper = "";
+    loadedFrames.fem = loadedFrames.safety = loadedFrames.helper = false;
+    closeCfg();
+    await ensureLoaded(activeTool, true);
+    showToast("Saved Hub URLs and refreshed active tool.");
+  });
+
+  document.getElementById("btnResetCfg").addEventListener("click", async () => {
+    try { localStorage.removeItem(STORE_KEY); } catch (_) {}
+    resolvedUrls.fem = resolvedUrls.safety = resolvedUrls.helper = "";
+    loadedFrames.fem = loadedFrames.safety = loadedFrames.helper = false;
+    closeCfg();
+    await ensureLoaded(activeTool, true);
+    showToast("Reset to auto-detect mode.");
+  });
+
+  // Boot
+  const initialTool = (params.get("tool") || "fem").toLowerCase();
+  switchTool(CANDIDATES[initialTool] ? initialTool : "fem");
+})();
+</script>
+</body>
+</html>
